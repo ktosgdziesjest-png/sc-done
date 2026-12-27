@@ -169,6 +169,36 @@ export interface UiStrings {
     shieldBroke: string;
     bubbleHelp: string;
   };
+
+  bt: {
+    title: string;
+    hostBtn: string;
+    joinBtn: string;
+    webJoinBtn: string;
+    refreshBtn: string;
+    settingsBtn: string;
+    disconnectBtn: string;
+    waitingHost: string;
+    connecting: string;
+    connectedHost: (peer: string) => string;
+    connectedGuest: (peer: string) => string;
+    guestWaitStart: string;
+    connectToPlay: string;
+    pairedDevices: string;
+    noPairedDevices: string;
+    browserNotice: string;
+    unsupportedNotice: string;
+    peerDisconnected: string;
+    errHostAndroid: string;
+    errPermission: string;
+    errDisabled: string;
+    errUnsupported: string;
+    errConnectFailed: string;
+    errHostFailed: string;
+    hostTag: string;
+    guestTag: string;
+    guestControlsNote: string;
+  };
 }
 
 export const UI_TEXT: Record<Language, UiStrings> = {
@@ -319,6 +349,38 @@ export const UI_TEXT: Record<Language, UiStrings> = {
       shieldBroke: 'Tarcza pękła!',
       bubbleHelp: 'Bańka! Dotknij mnie!',
     },
+
+    bt: {
+      title: 'Bluetooth 2G',
+      hostBtn: 'Hostuj (1G)',
+      joinBtn: 'Dołącz (2G)',
+      webJoinBtn: 'Połącz (Web BT)',
+      refreshBtn: 'Odśwież',
+      settingsBtn: 'Ustawienia BT',
+      disconnectBtn: 'Rozłącz',
+      waitingHost: 'Czekam na drugiego gracza…',
+      connecting: 'Łączenie przez Bluetooth…',
+      connectedHost: (peer) => `Połączono z: ${peer} (jesteś 1G)`,
+      connectedGuest: (peer) => `Połączono z: ${peer} (jesteś 2G)`,
+      guestWaitStart: 'Czekam, aż Host uruchomi grę…',
+      connectToPlay: 'Połącz przez Bluetooth',
+      pairedDevices: 'Sparowane urządzenia',
+      noPairedDevices: 'Brak sparowanych urządzeń. Sparuj telefony w ustawieniach Androida.',
+      browserNotice:
+        'Tworzenie hosta Bluetooth wymaga zainstalowanej aplikacji na Androidzie. W przeglądarce możesz dołączyć przez Web Bluetooth (jeśli jest obsługiwany).',
+      unsupportedNotice:
+        'Ta przeglądarka nie obsługuje Bluetooth. Aby grać we dwoje przez Bluetooth, zainstaluj aplikację na obu telefonach z Androidem i sparuj je.',
+      peerDisconnected: 'Rozłączono połączenie Bluetooth.',
+      errHostAndroid: 'Hostowanie gry Bluetooth wymaga aplikacji Android.',
+      errPermission: 'Brak uprawnień do Bluetooth. Zezwól w ustawieniach.',
+      errDisabled: 'Bluetooth jest wyłączony. Włącz go na telefonie.',
+      errUnsupported: 'To urządzenie lub przeglądarka nie obsługuje Bluetooth.',
+      errConnectFailed: 'Nie udało się połączyć. Sprawdź, czy host czeka i telefony są sparowane.',
+      errHostFailed: 'Nie udało się uruchomić hosta Bluetooth.',
+      hostTag: 'Host 1G',
+      guestTag: 'Gość 2G',
+      guestControlsNote: 'Host steruje poziomem i pauzą.',
+    },
   },
 
   en: {
@@ -467,6 +529,38 @@ export const UI_TEXT: Record<Language, UiStrings> = {
       hatPicked: (hatName) => `${hatName}! (3 lvls)`,
       shieldBroke: 'Shield broke!',
       bubbleHelp: 'Bubbled! Touch me!',
+    },
+
+    bt: {
+      title: 'Bluetooth 2P',
+      hostBtn: 'Host (1P)',
+      joinBtn: 'Join (2P)',
+      webJoinBtn: 'Connect (Web BT)',
+      refreshBtn: 'Refresh',
+      settingsBtn: 'BT Settings',
+      disconnectBtn: 'Disconnect',
+      waitingHost: 'Waiting for player 2…',
+      connecting: 'Connecting via Bluetooth…',
+      connectedHost: (peer) => `Connected to: ${peer} (you are 1P)`,
+      connectedGuest: (peer) => `Connected to: ${peer} (you are 2P)`,
+      guestWaitStart: 'Waiting for Host to start…',
+      connectToPlay: 'Connect via Bluetooth',
+      pairedDevices: 'Paired devices',
+      noPairedDevices: 'No paired devices. Pair both phones in Android Bluetooth settings.',
+      browserNotice:
+        'Hosting a Bluetooth game requires the installed Android app. In a browser you can only join via Web Bluetooth (when supported).',
+      unsupportedNotice:
+        'This browser does not support Bluetooth. To play 2P over Bluetooth, install the app on two Android phones and pair them.',
+      peerDisconnected: 'Bluetooth peer disconnected.',
+      errHostAndroid: 'Hosting a Bluetooth game requires the Android app.',
+      errPermission: 'Bluetooth permission denied. Allow it in settings.',
+      errDisabled: 'Bluetooth is turned off. Please enable it.',
+      errUnsupported: 'This device or browser does not support Bluetooth.',
+      errConnectFailed: 'Could not connect. Ensure host is waiting and phones are paired.',
+      errHostFailed: 'Failed to start Bluetooth host.',
+      hostTag: 'Host 1P',
+      guestTag: 'Guest 2P',
+      guestControlsNote: 'Host controls the level and pause.',
     },
   },
 };

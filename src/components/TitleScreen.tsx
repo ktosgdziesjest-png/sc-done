@@ -1,9 +1,16 @@
 import { ChevronLeft, ChevronRight, Lock, Play, Trophy, User, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import {
+  BtDevice,
+  BtRole,
+  BtStatus,
+  BtTransportKind,
+} from '../game/bluetooth';
 import { SKIN_LIST } from '../game/constants';
 import { LEVELS, WORLDS } from '../game/levels';
 import { getSkinName, getSkinPerk, Language, UI_TEXT } from '../game/i18n';
 import { GameMode, LevelTheme, SkinId } from '../game/types';
+import { BluetoothLobbyPanel } from './BluetoothLobbyPanel';
 import { CapybaraFullPreview } from './CapybaraFullPreview';
 import { TitleEmblem } from './Icons';
 import { LanguageToggle } from './LanguageToggle';
@@ -25,6 +32,20 @@ interface TitleScreenProps {
   onLevelChange: (index: number) => void;
   onOpenHighScores: () => void;
   onStart: () => void;
+  btTransport: BtTransportKind;
+  btStatus: BtStatus;
+  btRole: BtRole | null;
+  btPeerName: string;
+  btErrorCode: string;
+  btPairedDevices: BtDevice[];
+  btShowDevicePicker: boolean;
+  onBtHost: () => void;
+  onBtToggleJoin: () => void;
+  onBtRefreshDevices: () => void;
+  onBtOpenSettings: () => void;
+  onBtConnectDevice: (device: BtDevice) => void;
+  onBtConnectWebBt: () => void;
+  onBtDisconnect: () => void;
 }
 
 const PEDESTAL_THEME: Record<
@@ -120,6 +141,20 @@ export function TitleScreen({
   onLevelChange,
   onOpenHighScores,
   onStart,
+  btTransport,
+  btStatus,
+  btRole,
+  btPeerName,
+  btErrorCode,
+  btPairedDevices,
+  btShowDevicePicker,
+  onBtHost,
+  onBtToggleJoin,
+  onBtRefreshDevices,
+  onBtOpenSettings,
+  onBtConnectDevice,
+  onBtConnectWebBt,
+  onBtDisconnect,
 }: TitleScreenProps) {
   const t = UI_TEXT[lang];
   const initialSkinIdx = Math.max(
@@ -184,6 +219,9 @@ export function TitleScreen({
   };
 
   const isTwoPlayer = mode === '2p';
+  const btConnected = btStatus === 'connected';
+  const canStart = !isTwoPlayer || (btConnected && btRole === 'host');
+  const isGuestWaiting = isTwoPlayer && btConnected && btRole === 'guest';
 
   const renderPedestal = (opts: {
     playerLabel?: string;
@@ -486,27 +524,70 @@ export function TitleScreen({
           )}
         </div>
 
-        {/* Right Column: Frameless Cartographic Overworld Map + Luminous Play CTA */}
-        <div className="w-full max-w-[490px] md:max-w-[540px] [@media(max-height:520px)]:max-w-[420px] flex flex-col items-center gap-3 md:gap-4 [@media(max-height:520px)]:gap-2 md:flex-1">
-          <WorldMap
-            lang={lang}
-            levelIndex={safeLevelIdx}
-            highestUnlocked={highestUnlocked}
-            onSelectLevel={onLevelChange}
-          />
+        {/* Right Column: Frameless Cartographic Overworld Map + Bluetooth Lobby (2P) + Luminous Play CTA */}
+        <div
+          className={`w-full max-w-[490px] md:max-w-[540px] [@media(max-height:520px)]:max-w-[410px] flex flex-col items-center ${
+            isTwoPlayer ? 'gap-2 md:gap-2.5 [@media(max-height:520px)]:gap-1' : 'gap-3 md:gap-4 [@media(max-height:520px)]:gap-2'
+          } md:flex-1`}
+        >
+          <div className={isTwoPlayer ? 'w-full max-w-[420px] [@media(max-height:520px)]:max-w-[275px]' : 'w-full'}>
+            <WorldMap
+              lang={lang}
+              levelIndex={safeLevelIdx}
+              highestUnlocked={isGuestWaiting ? safeLevelIdx : highestUnlocked}
+              onSelectLevel={isGuestWaiting ? () => {} : onLevelChange}
+            />
+          </div>
+
+          {isTwoPlayer && (
+            <BluetoothLobbyPanel
+              lang={lang}
+              transport={btTransport}
+              status={btStatus}
+              role={btRole}
+              peerName={btPeerName}
+              errorCode={btErrorCode}
+              pairedDevices={btPairedDevices}
+              showDevicePicker={btShowDevicePicker}
+              onHost={onBtHost}
+              onToggleJoin={onBtToggleJoin}
+              onRefreshDevices={onBtRefreshDevices}
+              onOpenSettings={onBtOpenSettings}
+              onConnectDevice={onBtConnectDevice}
+              onConnectWebBt={onBtConnectWebBt}
+              onDisconnect={onBtDisconnect}
+            />
+          )}
 
           <button
             type="button"
             data-start="true"
+            disabled={!canStart}
             onClick={onStart}
-            className="btn-play-android w-full max-w-[300px] [@media(max-height:520px)]:max-w-[235px] rounded-2xl py-3 sm:py-3.5 [@media(max-height:520px)]:py-2 px-8 font-display text-2xl [@media(max-height:520px)]:text-xl font-bold text-[#2C1A12] cursor-pointer flex items-center justify-center gap-2.5 tracking-wide"
-            style={{
-              boxShadow:
-                '0 10px 26px rgba(242, 123, 29, 0.45), 0 5px 0 #2C1A12, inset 0 3px 0 rgba(255,255,255,0.65)',
-            }}
+            className={`w-full max-w-[300px] [@media(max-height:520px)]:max-w-[240px] rounded-2xl ${
+              isTwoPlayer ? 'py-2.5 sm:py-3 [@media(max-height:520px)]:py-1.5' : 'py-3 sm:py-3.5 [@media(max-height:520px)]:py-2'
+            } px-5 font-display ${
+              canStart
+                ? 'btn-play-android text-2xl [@media(max-height:520px)]:text-lg text-[#2C1A12] cursor-pointer'
+                : 'bg-[#3B3028]/90 border-2 border-[#FFF3C4]/25 text-[#E6DEC8]/85 text-sm [@media(max-height:520px)]:text-xs cursor-not-allowed'
+            } font-bold flex items-center justify-center gap-2 tracking-wide`}
+            style={
+              canStart
+                ? {
+                    boxShadow:
+                      '0 10px 26px rgba(242, 123, 29, 0.45), 0 5px 0 #2C1A12, inset 0 3px 0 rgba(255,255,255,0.65)',
+                  }
+                : undefined
+            }
           >
-            <Play size={24} fill="#2C1A12" strokeWidth={2.5} />
-            <span>{t.title.play}</span>
+            {canStart && <Play size={22} fill="#2C1A12" strokeWidth={2.5} />}
+            <span>
+              {canStart
+                ? t.title.play
+                : isGuestWaiting
+                ? t.bt.guestWaitStart
+                : t.bt.connectToPlay}
+            </span>
           </button>
         </div>
       </div>

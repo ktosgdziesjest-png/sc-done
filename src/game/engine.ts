@@ -1,5 +1,18 @@
 import { sound } from './audio';
 import {
+  BT_PROTOCOL_VERSION,
+  BtEnemySnap,
+  BtInputPayload,
+  BtPacket,
+  BtPickupSnap,
+  BtPlatformSnap,
+  BtPlayerSnap,
+  BtProjectileSnap,
+  BtRole,
+  BtTileChange,
+  BtWorldSnapshot,
+} from './bluetooth';
+import {
   ACTION_BUFFER_TIME,
   BASE_ACCEL,
   BASE_AIR_ACCEL,
@@ -86,6 +99,7 @@ import {
   Player,
   Projectile,
   SkinId,
+  TileType,
 } from './types';
 
 const PARTICLE_POOL_SIZE = 180;
@@ -156,6 +170,26 @@ export class GameEngine {
   private virtualHeld = new Set<'left' | 'right' | 'down' | 'jump' | 'action'>();
   private virtualJustPressed = new Set<'jump' | 'action'>();
   private resizeObserver: ResizeObserver | null = null;
+
+  // Bluetooth 2P multiplayer session state
+  private btRole: BtRole | null = null;
+  private btSend: ((pkt: BtPacket) => void) | null = null;
+  private btStateAccum = 0;
+  private btInputAccum = 0;
+  private btInputSeq = 0;
+  private btLatchedJump = false;
+  private btLatchedAction = false;
+  private btLastInputSig = '';
+  private remoteP2Input: BtInputPayload = {
+    mx: 0,
+    my: 0,
+    jh: false,
+    jp: false,
+    ap: false,
+    seq: 0,
+  };
+  private tileChanges = new Map<string, BtTileChange>();
+  private btPrevToast = '';
 
   constructor(canvas: HTMLCanvasElement, onHudUpdate: (snapshot: HudSnapshot) => void) {
     this.canvas = canvas;
@@ -441,6 +475,9 @@ export class GameEngine {
     for (const p of this.players) {
       if (p.id === playerId) p.skin = skin;
     }
+    if (this.btRole && this.btSend) {
+      this.btSend({ t: 'skin', playerId, skin });
+    }
     this.emitHud();
   }
 
@@ -449,10 +486,14 @@ export class GameEngine {
     if (!bypassLock && !isLevelUnlocked(clamped, this.highestUnlocked)) return;
     this.levelIndex = clamped;
     this.loadLevel(clamped, this.phase === 'title' ? 'title' : 'playing');
+    if (this.btRole === 'host' && this.phase === 'title') {
+      this.sendBtLobbyState();
+    }
   }
 
   startGame(levelIdx?: number, bypassLock = false) {
     sound.unlock();
+    if (this.btRole === 'guest') return;
     const rawTarget = levelIdx !== undefined ? levelIdx : this.levelIndex;
     const clamped = clampLevelIndex(rawTarget, LEVELS.length);
     this.levelIndex = bypassLock ? clamped : Math.min(clamped, this.highestUnlocked);
@@ -460,16 +501,31 @@ export class GameEngine {
     this.loadLevel(this.levelIndex, 'playing');
     sound.startMusic(this.level.theme);
     this.canvas.focus?.();
+    if (this.btRole === 'host' && this.btSend) {
+      this.btSend({
+        t: 'start',
+        levelIndex: this.levelIndex,
+        skinP1: this.skinP1,
+        skinP2: this.skinP2,
+      });
+      this.emitBtState();
+    }
   }
 
   restartLevel() {
     sound.unlock();
+    if (this.btRole === 'guest') return;
     this.clearInputs();
     this.loadLevel(this.levelIndex, 'playing');
     sound.startMusic(this.level.theme);
+    if (this.btRole === 'host' && this.btSend) {
+      this.btSend({ t: 'restart' });
+      this.emitBtState();
+    }
   }
 
   nextLevel() {
+    if (this.btRole === 'guest') return;
     const next = (this.levelIndex + 1) % LEVELS.length;
     this.startGame(next);
   }
@@ -477,10 +533,14 @@ export class GameEngine {
   goToTitle() {
     sound.stopMusic();
     this.clearInputs();
+    if (this.btRole === 'host' && this.btSend) {
+      this.btSend({ t: 'title' });
+    }
     this.loadLevel(this.levelIndex, 'title');
   }
 
   setPaused(paused: boolean) {
+    if (this.btRole === 'guest') return;
     if (paused && this.phase === 'playing') {
       this.phase = 'paused';
       this.clearInputs();
@@ -488,12 +548,155 @@ export class GameEngine {
       this.syncBodyState();
       this.render();
       this.emitHud();
+      if (this.btRole === 'host' && this.btSend) {
+        this.btSend({ t: 'pause', paused: true });
+      }
     } else if (!paused && this.phase === 'paused') {
       this.phase = 'playing';
       this.clearInputs();
       sound.startMusic(this.level.theme);
       this.syncBodyState();
       this.emitHud();
+      if (this.btRole === 'host' && this.btSend) {
+        this.btSend({ t: 'pause', paused: false });
+      }
+    }
+  }
+
+  // --- Bluetooth 2P session API ---
+  setBluetoothSession(role: BtRole | null, sendFn: ((pkt: BtPacket) => void) | null) {
+    this.btRole = role;
+    this.btSend = sendFn;
+    this.btStateAccum = 0;
+    this.btInputAccum = 0;
+    this.btLatchedJump = false;
+    this.btLatchedAction = false;
+    this.btLastInputSig = '';
+    this.remoteP2Input = { mx: 0, my: 0, jh: false, jp: false, ap: false, seq: 0 };
+    if (role) {
+      this.mode = '2p';
+      if (this.phase === 'title') {
+        this.loadLevel(this.levelIndex, 'title');
+      }
+      if (role === 'host') {
+        this.sendBtLobbyState();
+      } else {
+        // Tell host guest's chosen P2 skin right away
+        sendFn?.({ t: 'skin', playerId: 2, skin: this.skinP2 });
+      }
+    }
+  }
+
+  getBluetoothRole(): BtRole | null {
+    return this.btRole;
+  }
+
+  sendBtLobbyState() {
+    if (this.btRole !== 'host' || !this.btSend) return;
+    this.btSend({
+      t: 'lobby',
+      levelIndex: this.levelIndex,
+      skinP1: this.skinP1,
+      skinP2: this.skinP2,
+      hostUnlocked: this.highestUnlocked,
+    });
+  }
+
+  handleBluetoothPacket(pkt: BtPacket): {
+    lobby?: { levelIndex: number; skinP1: SkinId; skinP2: SkinId; hostUnlocked?: number };
+    skin?: { playerId: 1 | 2; skin: SkinId };
+  } | void {
+    if (pkt.t === 'input' && this.btRole === 'host') {
+      const incoming = pkt.i;
+      this.remoteP2Input = {
+        mx: incoming.mx,
+        my: incoming.my,
+        jh: incoming.jh,
+        jp: this.remoteP2Input.jp || incoming.jp,
+        ap: this.remoteP2Input.ap || incoming.ap,
+        seq: incoming.seq,
+      };
+      return;
+    }
+
+    if (pkt.t === 'skin') {
+      if (Object.hasOwn(SKINS, pkt.skin)) {
+        if (pkt.playerId === 1) this.skinP1 = pkt.skin;
+        else this.skinP2 = pkt.skin;
+        for (const p of this.players) {
+          if (p.id === pkt.playerId) p.skin = pkt.skin;
+        }
+        this.emitHud();
+        return { skin: { playerId: pkt.playerId, skin: pkt.skin } };
+      }
+      return;
+    }
+
+    if (this.btRole !== 'guest') return;
+
+    if (pkt.t === 'lobby') {
+      const safeIdx = clampLevelIndex(pkt.levelIndex, LEVELS.length);
+      this.levelIndex = safeIdx;
+      if (Object.hasOwn(SKINS, pkt.skinP1)) this.skinP1 = pkt.skinP1;
+      if (Object.hasOwn(SKINS, pkt.skinP2)) this.skinP2 = pkt.skinP2;
+      if (this.phase === 'title') {
+        this.loadLevel(safeIdx, 'title');
+      }
+      return {
+        lobby: {
+          levelIndex: safeIdx,
+          skinP1: this.skinP1,
+          skinP2: this.skinP2,
+          hostUnlocked: pkt.hostUnlocked,
+        },
+      };
+    }
+
+    if (pkt.t === 'start') {
+      sound.unlock();
+      this.mode = '2p';
+      if (Object.hasOwn(SKINS, pkt.skinP1)) this.skinP1 = pkt.skinP1;
+      if (Object.hasOwn(SKINS, pkt.skinP2)) this.skinP2 = pkt.skinP2;
+      this.clearInputs();
+      this.loadLevel(pkt.levelIndex, 'playing');
+      sound.startMusic(this.level.theme);
+      this.canvas.focus?.();
+      return;
+    }
+
+    if (pkt.t === 'restart') {
+      sound.unlock();
+      this.clearInputs();
+      this.loadLevel(this.levelIndex, 'playing');
+      sound.startMusic(this.level.theme);
+      return;
+    }
+
+    if (pkt.t === 'pause') {
+      if (pkt.paused && this.phase === 'playing') {
+        this.phase = 'paused';
+        sound.stopMusic();
+        this.syncBodyState();
+        this.render();
+        this.emitHud();
+      } else if (!pkt.paused && this.phase === 'paused') {
+        this.phase = 'playing';
+        sound.startMusic(this.level.theme);
+        this.syncBodyState();
+        this.emitHud();
+      }
+      return;
+    }
+
+    if (pkt.t === 'title') {
+      sound.stopMusic();
+      this.clearInputs();
+      this.loadLevel(this.levelIndex, 'title');
+      return;
+    }
+
+    if (pkt.t === 'state') {
+      this.applyBtSnapshot(pkt.s);
     }
   }
 
@@ -544,6 +747,9 @@ export class GameEngine {
     this.tufts = [];
     this.platforms = [];
     this.rewards.clear();
+    this.tileChanges.clear();
+    this.btStateAccum = 0;
+    this.btPrevToast = '';
 
     for (const p of this.particles) p.active = false;
     for (const t of this.floatingTexts) t.active = false;
@@ -869,6 +1075,20 @@ export class GameEngine {
       };
     }
 
+    if (playerId === 2 && this.btRole === 'host') {
+      const remote = this.remoteP2Input;
+      const out = {
+        moveX: remote.mx,
+        moveY: remote.my,
+        jumpHeld: remote.jh,
+        jumpPressed: remote.jp,
+        actionPressed: remote.ap,
+      };
+      remote.jp = false;
+      remote.ap = false;
+      return out;
+    }
+
     const left = this.keysHeld.has('ArrowLeft');
     const right = this.keysHeld.has('ArrowRight');
     const up = this.keysHeld.has('ArrowUp');
@@ -886,6 +1106,362 @@ export class GameEngine {
       jumpPressed,
       actionPressed,
     };
+  }
+
+  private readLocalGuestInput() {
+    const left =
+      this.keysHeld.has('KeyA') ||
+      this.keysHeld.has('ArrowLeft') ||
+      this.virtualHeld.has('left');
+    const right =
+      this.keysHeld.has('KeyD') ||
+      this.keysHeld.has('ArrowRight') ||
+      this.virtualHeld.has('right');
+    const up = this.keysHeld.has('KeyW') || this.keysHeld.has('ArrowUp');
+    const down =
+      this.keysHeld.has('KeyS') ||
+      this.keysHeld.has('ArrowDown') ||
+      this.virtualHeld.has('down');
+    const jh =
+      this.keysHeld.has('Space') ||
+      this.keysHeld.has('KeyW') ||
+      this.keysHeld.has('ArrowUp') ||
+      this.virtualHeld.has('jump');
+    const jp =
+      this.keysJustPressed.has('Space') ||
+      this.keysJustPressed.has('KeyW') ||
+      this.keysJustPressed.has('ArrowUp') ||
+      this.virtualJustPressed.has('jump');
+    const ap =
+      this.keysJustPressed.has('KeyE') ||
+      this.keysJustPressed.has('KeyF') ||
+      this.keysJustPressed.has('KeyX') ||
+      this.keysJustPressed.has('ShiftLeft') ||
+      this.keysJustPressed.has('ShiftRight') ||
+      this.keysJustPressed.has('Enter') ||
+      this.keysJustPressed.has('Slash') ||
+      this.virtualJustPressed.has('action');
+    return {
+      mx: (right ? 1 : 0) - (left ? 1 : 0),
+      my: (down ? 1 : 0) - (up ? 1 : 0),
+      jh,
+      jp,
+      ap,
+    };
+  }
+
+  private setTile(col: number, row: number, tile: TileType) {
+    if (!this.level.tiles[row]) return;
+    this.level.tiles[row][col] = tile;
+    if (this.btRole === 'host') {
+      this.tileChanges.set(`${col},${row}`, { c: col, r: row, t: tile });
+    }
+  }
+
+  private buildBtSnapshot(): BtWorldSnapshot {
+    const p: BtPlayerSnap[] = this.players.map((pl) => ({
+      id: pl.id,
+      skin: pl.skin,
+      x: Math.round(pl.x * 10) / 10,
+      y: Math.round(pl.y * 10) / 10,
+      vx: Math.round(pl.vx),
+      vy: Math.round(pl.vy),
+      f: pl.facing,
+      hp: pl.hp,
+      mhp: pl.maxHp,
+      g: pl.grounded,
+      il: pl.inLava,
+      iw: pl.inWater,
+      it: Math.round(pl.invulnTimer * 100) / 100,
+      hf: Math.round(pl.hitFlash * 100) / 100,
+      wd: Math.round(pl.walkDist),
+      sx: Math.round(pl.scaleX * 100) / 100,
+      sy: Math.round(pl.scaleY * 100) / 100,
+      idT: Math.round(pl.idleTimer * 10) / 10,
+      ap: pl.activePower,
+      pt: Math.round(pl.powerTimer * 10) / 10,
+      pm: pl.powerMaxDuration,
+      pft: Math.round(pl.powerFlashTimer * 100) / 100,
+      pfc: pl.powerFlashColor,
+      sa: pl.shieldActive,
+      ck: pl.carrying ? pl.carrying.kind : null,
+      b: pl.bubble,
+      bt: Math.round(pl.bubbleTimer * 10) / 10,
+      c: pl.coins,
+      ch: pl.cherries,
+      sc: pl.score,
+      co: pl.combo,
+      ct: Math.round(pl.comboTimer * 10) / 10,
+      al: pl.alive,
+      h: pl.hatId,
+      hl: pl.hatLevelsLeft,
+    }));
+
+    const e: BtEnemySnap[] = this.enemies.map((en) => ({
+      id: en.id,
+      k: en.kind,
+      bi: en.bossId,
+      x: Math.round(en.x),
+      y: Math.round(en.y),
+      w: en.w,
+      h: en.h,
+      vx: Math.round(en.vx),
+      vy: Math.round(en.vy),
+      hp: en.hp,
+      mhp: en.maxHp,
+      f: en.facing,
+      st: en.state,
+      tm: Math.round(en.timer * 100) / 100,
+      hf: Math.round(en.hitFlash * 100) / 100,
+      wd: Math.round(en.walkDist),
+    }));
+
+    const pk: BtPickupSnap[] = this.pickups.map((item) => ({
+      id: item.id,
+      k: item.kind,
+      hi: item.hatId,
+      x: Math.round(item.x),
+      y: Math.round(item.y),
+      w: item.w,
+      h: item.h,
+      bp: Math.round(item.bobPhase * 100) / 100,
+      g: item.grounded,
+    }));
+
+    const pr: BtProjectileSnap[] = this.projectiles.map((proj) => ({
+      id: proj.id,
+      k: proj.kind,
+      oi: proj.ownerId,
+      x: Math.round(proj.x),
+      y: Math.round(proj.y),
+      vx: Math.round(proj.vx),
+      vy: Math.round(proj.vy),
+      r: proj.radius,
+      sp: Math.round(proj.spin * 100) / 100,
+    }));
+
+    const pl: BtPlatformSnap[] = this.platforms.map((plat) => ({
+      id: plat.id,
+      x: Math.round(plat.x),
+      y: Math.round(plat.y),
+      w: plat.w,
+      h: plat.h,
+      vx: Math.round(plat.vx),
+      vy: Math.round(plat.vy),
+    }));
+
+    const tp: number[] = [];
+    for (let i = 0; i < this.tufts.length; i++) {
+      if (this.tufts[i].plucked) tp.push(i);
+    }
+
+    const ru: string[] = [];
+    for (const [k, v] of this.rewards.entries()) {
+      if (v.used) ru.push(k);
+    }
+
+    return {
+      v: BT_PROTOCOL_VERSION,
+      li: this.levelIndex,
+      ph: this.phase,
+      el: Math.round(this.elapsed * 100) / 100,
+      wt: Math.round(this.worldTime * 100) / 100,
+      dtk: this.damageTaken,
+      mrx: Math.round(this.maxReachedX),
+      tr: Math.round(this.trauma * 100) / 100,
+      tt: this.toastText,
+      ns: this.newlyUnlockedSkin,
+      bs: this.bestScore,
+      p,
+      e,
+      pk,
+      pr,
+      pl,
+      tp,
+      ru,
+      tc: Array.from(this.tileChanges.values()),
+    };
+  }
+
+  private emitBtState() {
+    if (this.btRole !== 'host' || !this.btSend) return;
+    this.btSend({ t: 'state', s: this.buildBtSnapshot() });
+  }
+
+  private applyBtSnapshot(snap: BtWorldSnapshot) {
+    if (snap.li !== this.levelIndex) {
+      this.loadLevel(snap.li, snap.ph);
+    }
+    const prevPhase = this.phase;
+    this.phase = snap.ph;
+    if (prevPhase !== snap.ph) {
+      if (snap.ph === 'playing') sound.startMusic(this.level.theme);
+      else if (snap.ph === 'victory') {
+        sound.stopMusic();
+        sound.playVictory();
+      } else if (snap.ph === 'defeat') {
+        sound.stopMusic();
+        sound.playDefeat();
+      } else if (snap.ph === 'paused') {
+        sound.stopMusic();
+      }
+      this.syncBodyState();
+    }
+
+    this.elapsed = snap.el;
+    this.worldTime = snap.wt;
+    this.damageTaken = snap.dtk;
+    this.maxReachedX = snap.mrx;
+    this.trauma = Math.max(this.trauma, snap.tr);
+    if (snap.tt !== this.btPrevToast) {
+      this.btPrevToast = snap.tt;
+      this.toastText = snap.tt;
+    }
+    this.newlyUnlockedSkin = snap.ns;
+    if (snap.bs > this.bestScore) this.bestScore = snap.bs;
+
+    // Tile changes
+    if (Array.isArray(snap.tc)) {
+      for (const tc of snap.tc) {
+        if (this.level.tiles[tc.r] && this.level.tiles[tc.r][tc.c] !== tc.t) {
+          this.level.tiles[tc.r][tc.c] = tc.t;
+        }
+      }
+    }
+
+    // Plucked tufts
+    if (Array.isArray(snap.tp)) {
+      const pluckedSet = new Set(snap.tp);
+      for (let i = 0; i < this.tufts.length; i++) {
+        this.tufts[i].plucked = pluckedSet.has(i);
+      }
+    }
+
+    // Used rewards
+    if (Array.isArray(snap.ru)) {
+      for (const key of snap.ru) {
+        const reward = this.rewards.get(key);
+        if (reward) reward.used = true;
+      }
+    }
+
+    // Players
+    for (const sp of snap.p) {
+      let existing = this.players.find((pl) => pl.id === sp.id);
+      if (!existing) {
+        existing = this.makePlayer(sp.id, sp.skin, this.level.spawnP1);
+        this.players.push(existing);
+      }
+      existing.skin = sp.skin;
+      existing.x = sp.x;
+      existing.y = sp.y;
+      existing.vx = sp.vx;
+      existing.vy = sp.vy;
+      existing.facing = sp.f;
+      existing.hp = sp.hp;
+      existing.maxHp = sp.mhp;
+      existing.grounded = sp.g;
+      existing.inLava = sp.il;
+      existing.inWater = sp.iw;
+      existing.invulnTimer = sp.it;
+      existing.hitFlash = sp.hf;
+      existing.walkDist = sp.wd;
+      existing.scaleX = sp.sx;
+      existing.scaleY = sp.sy;
+      existing.idleTimer = sp.idT;
+      existing.activePower = sp.ap;
+      existing.powerTimer = sp.pt;
+      existing.powerMaxDuration = sp.pm;
+      existing.powerFlashTimer = sp.pft;
+      existing.powerFlashColor = sp.pfc;
+      existing.shieldActive = sp.sa;
+      existing.carrying = sp.ck ? { kind: sp.ck } : null;
+      existing.bubble = sp.b;
+      existing.bubbleTimer = sp.bt;
+      existing.coins = sp.c;
+      existing.cherries = sp.ch;
+      existing.score = sp.sc;
+      existing.combo = sp.co;
+      existing.comboTimer = sp.ct;
+      existing.alive = sp.al;
+      existing.hatId = sp.h;
+      existing.hatLevelsLeft = sp.hl;
+    }
+
+    // Enemies
+    this.enemies = snap.e.map((se) => ({
+      id: se.id,
+      kind: se.k,
+      bossId: se.bi,
+      x: se.x,
+      y: se.y,
+      w: se.w,
+      h: se.h,
+      vx: se.vx,
+      vy: se.vy,
+      hp: se.hp,
+      maxHp: se.mhp,
+      facing: se.f,
+      grounded: false,
+      homeX: se.x,
+      homeY: se.y,
+      patrolRange: 0,
+      state: se.st,
+      timer: se.tm,
+      hitFlash: se.hf,
+      walkDist: se.wd,
+      carriedBy: null,
+    }));
+
+    // Pickups
+    if (Array.isArray(snap.pk)) {
+      this.pickups = snap.pk.map((item) => ({
+        id: item.id,
+        kind: item.k,
+        hatId: item.hi,
+        x: item.x,
+        y: item.y,
+        vx: 0,
+        vy: 0,
+        w: item.w,
+        h: item.h,
+        bobPhase: item.bp,
+        grounded: item.g,
+        ttl: 9999,
+      }));
+    }
+
+    // Projectiles
+    if (Array.isArray(snap.pr)) {
+      this.projectiles = snap.pr.map((proj) => ({
+        id: proj.id,
+        kind: proj.k,
+        ownerId: proj.oi,
+        x: proj.x,
+        y: proj.y,
+        vx: proj.vx,
+        vy: proj.vy,
+        radius: proj.r,
+        spin: proj.sp,
+        bounces: 0,
+        ttl: 5,
+      }));
+    }
+
+    // Moving platforms
+    if (Array.isArray(snap.pl)) {
+      for (const sp of snap.pl) {
+        const plat = this.platforms.find((pl) => pl.id === sp.id);
+        if (plat) {
+          plat.x = sp.x;
+          plat.y = sp.y;
+          plat.vx = sp.vx;
+          plat.vy = sp.vy;
+        }
+      }
+    }
+
+    this.emitHud();
   }
 
   private update(dt: number) {
@@ -918,6 +1494,35 @@ export class GameEngine {
     }
 
     if (this.phase !== 'playing') {
+      return;
+    }
+
+    // Guest mode: render host-authoritative snapshots and stream local input to host
+    if (this.btRole === 'guest') {
+      const inp = this.readLocalGuestInput();
+      if (inp.jp) this.btLatchedJump = true;
+      if (inp.ap) this.btLatchedAction = true;
+      const sig = `${inp.mx}|${inp.my}|${inp.jh ? 1 : 0}|${this.btLatchedJump ? 1 : 0}|${this.btLatchedAction ? 1 : 0}`;
+      this.btInputAccum += dt;
+      if (sig !== this.btLastInputSig || this.btInputAccum >= 0.033) {
+        this.btInputAccum = 0;
+        this.btLastInputSig = sig;
+        this.btInputSeq += 1;
+        this.btSend?.({
+          t: 'input',
+          i: {
+            mx: inp.mx,
+            my: inp.my,
+            jh: inp.jh,
+            jp: this.btLatchedJump,
+            ap: this.btLatchedAction,
+            seq: this.btInputSeq,
+          },
+        });
+        this.btLatchedJump = false;
+        this.btLatchedAction = false;
+      }
+      this.updateCamera(dt);
       return;
     }
 
@@ -985,7 +1590,16 @@ export class GameEngine {
     // 8. Check win / loss
     this.checkEndConditions();
 
-    // 9. Throttled & dirty-checked HUD snapshot update (max 10 Hz)
+    // 9. Host Bluetooth state broadcast (~20 Hz)
+    if (this.btRole === 'host') {
+      this.btStateAccum += dt;
+      if (this.btStateAccum >= 0.05) {
+        this.btStateAccum = 0;
+        this.emitBtState();
+      }
+    }
+
+    // 10. Throttled & dirty-checked HUD snapshot update (max 10 Hz)
     this.hudEmitAccum += dt;
     if (this.hudEmitAccum >= 0.1) {
       this.hudEmitAccum = 0;
@@ -1437,12 +2051,12 @@ export class GameEngine {
   private hitBlockFromBelow(p: Player, col: number, row: number) {
     const tile = this.level.tiles[row]?.[col];
     if (tile === 'brick') {
-      this.level.tiles[row][col] = 'crackedBrick';
+      this.setTile(col, row, 'crackedBrick');
       this.spawnParticles(col * TILE_SIZE + 24, row * TILE_SIZE + 24, 5, '#E7A47A', 'circle', 90, 160, 3.5);
       return;
     }
     if (tile === 'crackedBrick') {
-      this.level.tiles[row][col] = 'empty';
+      this.setTile(col, row, 'empty');
       sound.playKo();
       this.spawnParticles(col * TILE_SIZE + 24, row * TILE_SIZE + 24, 10, '#C98250', 'circle', 150, 300, 5);
 
@@ -1493,7 +2107,7 @@ export class GameEngine {
     } else if (tile === 'citrusBlock') {
       const key = `${col},${row}`;
       const reward = this.rewards.get(key);
-      this.level.tiles[row][col] = 'usedBlock';
+      this.setTile(col, row, 'usedBlock');
       if (reward) {
         reward.used = true;
         reward.bumpOffset = 14;
@@ -1517,7 +2131,7 @@ export class GameEngine {
       });
       this.spawnParticles(col * TILE_SIZE + 24, row * TILE_SIZE, 10, '#FFD15C', 'circle', 130, 180, 5);
     } else if (tile === 'pow') {
-      this.level.tiles[row][col] = 'usedBlock';
+      this.setTile(col, row, 'usedBlock');
       sound.playPow();
       this.trauma = Math.min(1, this.trauma + 0.75);
       this.hitstopTimer = HITSTOP_HEAVY;
@@ -1531,7 +2145,7 @@ export class GameEngine {
       }
       this.spawnFloatingText(col * TILE_SIZE + 24, row * TILE_SIZE - 16, hitCount > 0 ? `POW! ×${hitCount}` : 'POW!', '#8AC7E5');
     } else if (tile === 'crate') {
-      this.level.tiles[row][col] = 'empty';
+      this.setTile(col, row, 'empty');
       sound.playKo();
       this.spawnParticles(col * TILE_SIZE + 24, row * TILE_SIZE + 24, 12, '#E0A96D', 'puff', 170, 320, 6);
     }
@@ -1732,7 +2346,7 @@ export class GameEngine {
       const tile = this.level.tiles[r]?.[c];
       if (tile && isSolidTile(tile)) {
         if (tile === 'crate' && proj.ownerId !== 'enemy') {
-          this.level.tiles[r][c] = 'empty';
+          this.setTile(c, r, 'empty');
           sound.playKo();
           this.spawnParticles(c * TILE_SIZE + 24, r * TILE_SIZE + 24, 14, '#E0A96D', 'puff', 170, 280, 6);
           this.projectiles.splice(i, 1);
@@ -2435,6 +3049,7 @@ export class GameEngine {
       sound.playDefeat();
       this.syncBodyState();
       this.emitHud();
+      if (this.btRole === 'host') this.emitBtState();
     }
   }
 
@@ -2469,6 +3084,7 @@ export class GameEngine {
     sound.playVictory();
     this.syncBodyState();
     this.emitHud();
+    if (this.btRole === 'host') this.emitBtState();
   }
 
   redeemCode(raw: string): boolean {

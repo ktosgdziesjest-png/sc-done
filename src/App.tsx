@@ -4,6 +4,13 @@ import { Hud } from './components/Hud';
 import { MobileControls } from './components/MobileControls';
 import { StatusModal } from './components/StatusModal';
 import { TitleScreen } from './components/TitleScreen';
+import {
+  BluetoothMultiplayerService,
+  BtDevice,
+  BtRole,
+  BtStatus,
+  getBtTransportKind,
+} from './game/bluetooth';
 import { STARTER_SKINS } from './game/constants';
 import { GameEngine } from './game/engine';
 import {
@@ -12,7 +19,7 @@ import {
   loadHighScores,
   saveHighScores,
 } from './game/highscores';
-import { Language, loadLanguage, saveLanguage } from './game/i18n';
+import { Language, loadLanguage, saveLanguage, UI_TEXT } from './game/i18n';
 import { LEVELS } from './game/levels';
 import { clampLevelIndex } from './game/rules';
 import { GameMode, HighScoreEntry, HudSnapshot, SkinId } from './game/types';
@@ -83,7 +90,21 @@ export default function App() {
     return isCoarse || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
   });
 
+  // Bluetooth 2P multiplayer state
+  const btServiceRef = useRef<BluetoothMultiplayerService | null>(null);
+  const [btTransport] = useState(() => getBtTransportKind());
+  const [btStatus, setBtStatus] = useState<BtStatus>('idle');
+  const [btRole, setBtRole] = useState<BtRole | null>(null);
+  const [btPeerName, setBtPeerName] = useState('');
+  const [btErrorCode, setBtErrorCode] = useState('');
+  const [btPairedDevices, setBtPairedDevices] = useState<BtDevice[]>([]);
+  const [btShowDevicePicker, setBtShowDevicePicker] = useState(false);
+
   const prevPhaseRef = useRef(hud.phase);
+  const langRef = useRef(lang);
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   useEffect(() => {
     if (
@@ -164,7 +185,50 @@ export default function App() {
       engine.startGame(parsedLevelIdx, paramLevel !== null && paramLevel.trim() !== '');
     }
 
+    const btService = new BluetoothMultiplayerService({
+      onStatus: (status, role, peerName, error) => {
+        setBtStatus(status);
+        setBtRole(role);
+        setBtPeerName(peerName);
+        setBtErrorCode(error ?? '');
+        if (status === 'connected' && role) {
+          setBtShowDevicePicker(false);
+          engine.setBluetoothSession(role, (pkt) => btService.send(pkt));
+        } else if (status === 'idle' || status === 'error') {
+          engine.setBluetoothSession(null, null);
+        }
+      },
+      onPacket: (pkt) => {
+        if (pkt.t === 'bye') {
+          void btService.disconnect(false);
+          engine.setBluetoothSession(null, null);
+          engine.goToTitle();
+          return;
+        }
+        const res = engine.handleBluetoothPacket(pkt);
+        if (res?.lobby) {
+          setLevelIndex(res.lobby.levelIndex);
+          setSkinP1(res.lobby.skinP1);
+          setSkinP2(res.lobby.skinP2);
+        }
+        if (res?.skin) {
+          if (res.skin.playerId === 1) setSkinP1(res.skin.skin);
+          else setSkinP2(res.skin.skin);
+        }
+      },
+      onDisconnect: () => {
+        engine.setBluetoothSession(null, null);
+        setBtErrorCode(UI_TEXT[langRef.current].bt.peerDisconnected);
+        if (prevPhaseRef.current === 'playing' || prevPhaseRef.current === 'paused') {
+          engine.goToTitle();
+        }
+      },
+    });
+    btServiceRef.current = btService;
+
     return () => {
+      void btService.destroy();
+      btServiceRef.current = null;
       engine.destroy();
       engineRef.current = null;
     };
@@ -172,8 +236,58 @@ export default function App() {
 
   const handleModeChange = (nextMode: GameMode) => {
     setMode(nextMode);
+    if (nextMode === '1p' && btStatus !== 'idle') {
+      void btServiceRef.current?.disconnect(true);
+      setBtShowDevicePicker(false);
+      setBtErrorCode('');
+    }
     engineRef.current?.setMode(nextMode);
   };
+
+  const handleBtHost = useCallback(() => {
+    setBtShowDevicePicker(false);
+    setBtErrorCode('');
+    void btServiceRef.current?.startHost();
+  }, []);
+
+  const handleBtRefreshDevices = useCallback(async () => {
+    const svc = btServiceRef.current;
+    if (!svc) return;
+    await svc.requestPermissions();
+    const list = await svc.getPairedDevices();
+    setBtPairedDevices(list);
+  }, []);
+
+  const handleBtToggleJoin = useCallback(() => {
+    setBtShowDevicePicker((prev) => {
+      const next = !prev;
+      if (next) {
+        void handleBtRefreshDevices();
+      }
+      return next;
+    });
+  }, [handleBtRefreshDevices]);
+
+  const handleBtOpenSettings = useCallback(() => {
+    void btServiceRef.current?.openSettings();
+  }, []);
+
+  const handleBtConnectDevice = useCallback((device: BtDevice) => {
+    setBtErrorCode('');
+    void btServiceRef.current?.connectNative(device);
+  }, []);
+
+  const handleBtConnectWebBt = useCallback(() => {
+    setBtErrorCode('');
+    void btServiceRef.current?.connectWebBluetooth();
+  }, []);
+
+  const handleBtDisconnect = useCallback(() => {
+    setBtShowDevicePicker(false);
+    setBtErrorCode('');
+    void btServiceRef.current?.disconnect(true);
+    engineRef.current?.setBluetoothSession(null, null);
+  }, []);
 
   const handleSkinChange = (playerId: 1 | 2, skin: SkinId) => {
     if (!hud.unlockedSkins.includes(skin)) return;
@@ -189,6 +303,9 @@ export default function App() {
   };
 
   const handleStart = () => {
+    if (mode === '2p' && (btStatus !== 'connected' || btRole !== 'host')) {
+      return;
+    }
     setShowHighScores(false);
     engineRef.current?.startGame(levelIndex);
   };
@@ -255,6 +372,20 @@ export default function App() {
           onLevelChange={handleLevelChange}
           onOpenHighScores={() => setShowHighScores(true)}
           onStart={handleStart}
+          btTransport={btTransport}
+          btStatus={btStatus}
+          btRole={btRole}
+          btPeerName={btPeerName}
+          btErrorCode={btErrorCode}
+          btPairedDevices={btPairedDevices}
+          btShowDevicePicker={btShowDevicePicker}
+          onBtHost={handleBtHost}
+          onBtToggleJoin={handleBtToggleJoin}
+          onBtRefreshDevices={handleBtRefreshDevices}
+          onBtOpenSettings={handleBtOpenSettings}
+          onBtConnectDevice={handleBtConnectDevice}
+          onBtConnectWebBt={handleBtConnectWebBt}
+          onBtDisconnect={handleBtDisconnect}
         />
       )}
 
@@ -291,6 +422,7 @@ export default function App() {
           onRestart={() => engineRef.current?.restartLevel()}
           onNextLevel={() => engineRef.current?.nextLevel()}
           onTitle={() => engineRef.current?.goToTitle()}
+          isBtGuest={btRole === 'guest' && btStatus === 'connected'}
         />
       )}
 

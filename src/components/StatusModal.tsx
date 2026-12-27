@@ -27,6 +27,7 @@ interface StatusModalProps {
   onRestart: () => void;
   onNextLevel: () => void;
   onTitle: () => void;
+  isBtGuest?: boolean;
 }
 
 export function StatusModal({
@@ -44,6 +45,7 @@ export function StatusModal({
   onRestart,
   onNextLevel,
   onTitle,
+  isBtGuest = false,
 }: StatusModalProps) {
   const t = UI_TEXT[lang];
   const [nameInput, setNameInput] = useState('');
@@ -211,15 +213,23 @@ export function StatusModal({
         )}
 
         <div className="w-full flex flex-col gap-2 [@media(max-height:520px)]:gap-1.5 pt-1 [@media(max-height:520px)]:pt-0">
+          {isBtGuest && (
+            <div className="w-full rounded-xl bg-[#1B2B40]/90 border-2 border-[#62B6FF]/60 px-3 py-1.5 text-xs font-display font-bold text-[#CFEAFF]">
+              {t.bt.guestControlsNote}
+            </div>
+          )}
+
           {isPause ? (
             <>
-              <button
-                type="button"
-                onClick={onResume}
-                className="btn-ink w-full rounded-xl bg-[#82BFA8] hover:bg-[#93CEB8] py-2.5 [@media(max-height:520px)]:py-1.5 font-display text-lg [@media(max-height:520px)]:text-base font-bold text-[#2C1A12] cursor-pointer"
-              >
-                {t.status.resume}
-              </button>
+              {!isBtGuest && (
+                <button
+                  type="button"
+                  onClick={onResume}
+                  className="btn-ink w-full rounded-xl bg-[#82BFA8] hover:bg-[#93CEB8] py-2.5 [@media(max-height:520px)]:py-1.5 font-display text-lg [@media(max-height:520px)]:text-base font-bold text-[#2C1A12] cursor-pointer"
+                >
+                  {t.status.resume}
+                </button>
+              )}
               {onToggleMusic && (
                 <button
                   type="button"
@@ -233,7 +243,7 @@ export function StatusModal({
                   <span>{hud.musicEnabled ? t.status.musicStatusOn : t.status.musicStatusOff}</span>
                 </button>
               )}
-              {onRedeemCode && (
+              {!isBtGuest && onRedeemCode && (
                 <div className="w-full flex flex-col gap-1 pt-0.5">
                   <form onSubmit={handleCodeSubmit} className="w-full flex items-center gap-2">
                     <input
@@ -269,7 +279,7 @@ export function StatusModal({
                 </div>
               )}
             </>
-          ) : isVictory ? (
+          ) : isBtGuest ? null : isVictory ? (
             <button
               type="button"
               data-start="true"
@@ -289,7 +299,7 @@ export function StatusModal({
             </button>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className={`grid ${isBtGuest ? 'grid-cols-2' : 'grid-cols-3'} gap-2`}>
             <button
               type="button"
               onClick={onOpenHighScores}
@@ -298,13 +308,15 @@ export function StatusModal({
               <Trophy size={14} />
               <span>{t.status.scores}</span>
             </button>
-            <button
-              type="button"
-              onClick={onRestart}
-              className="btn-ink rounded-xl bg-[#FBF3D5] hover:bg-[#F5E7B8] py-2 font-display text-xs font-bold text-[#2C1A12] cursor-pointer"
-            >
-              {t.status.restart}
-            </button>
+            {!isBtGuest && (
+              <button
+                type="button"
+                onClick={onRestart}
+                className="btn-ink rounded-xl bg-[#FBF3D5] hover:bg-[#F5E7B8] py-2 font-display text-xs font-bold text-[#2C1A12] cursor-pointer"
+              >
+                {t.status.restart}
+              </button>
+            )}
             <button
               type="button"
               onClick={onTitle}

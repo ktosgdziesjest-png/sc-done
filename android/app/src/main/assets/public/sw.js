@@ -87,7 +87,7 @@ define(['./workbox-7e5eb42b'], (function (workbox) { 'use strict';
     "revision": "7f351596eabe0e97c1388dfeaa3abe0c"
   }, {
     "url": "index.html",
-    "revision": "9c9dcf1fea1e149f9b5b512d2d568c56"
+    "revision": "b79a6e9ac335c53154f39f8576638a56"
   }, {
     "url": "icon.svg",
     "revision": "7e18ae2d465f555a8f8e272977369339"
@@ -134,7 +134,7 @@ define(['./workbox-7e5eb42b'], (function (workbox) { 'use strict';
     "url": "src/assets/images/chart_desert_1798275915104.jpg",
     "revision": "77515184bb7012baee94f8111e02148e"
   }, {
-    "url": "assets/vendor-DLRBJWIP.js",
+    "url": "assets/vendor-DpIPdh9P.js",
     "revision": null
   }, {
     "url": "assets/vendor-CbUcxEWy.css",
@@ -194,10 +194,10 @@ define(['./workbox-7e5eb42b'], (function (workbox) { 'use strict';
     "url": "assets/nunito-cyrillic-600-normal-qHx0Xpm9.woff2",
     "revision": null
   }, {
-    "url": "assets/index-Wsspnyaj.js",
+    "url": "assets/index-xUdW7fqt.css",
     "revision": null
   }, {
-    "url": "assets/index-CShE4VLe.css",
+    "url": "assets/index-CnCXtYCz.js",
     "revision": null
   }, {
     "url": "assets/fredoka-latin-700-normal-B7svSH0_.woff2",

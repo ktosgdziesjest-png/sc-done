@@ -1,5 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {
+  BT_PROTOCOL_VERSION,
+  createLineBuffer,
+  decodeBtPacket,
+  encodeBtPacket,
+  sanitizeBtInput,
+} from './bluetooth';
 import { BOSS_DEFS, FUNNY_HAT_LIST, SKIN_LIST, STARTER_SKINS } from './constants';
 import {
   insertHighScore,
@@ -540,5 +547,94 @@ test('all 50 levels pass gameplay safety invariants (no trapped coins/enemies, d
     }
   }
 });
+
+test('Bluetooth packet encoder/decoder roundtrips valid packets and rejects malformed payloads', () => {
+  const inputPkt = {
+    t: 'input' as const,
+    i: { mx: 1, my: -1, jh: true, jp: false, ap: true, seq: 42 },
+  };
+  const decodedInput = decodeBtPacket(encodeBtPacket(inputPkt));
+  assert.deepEqual(decodedInput, inputPkt);
+
+  const statePkt = {
+    t: 'state' as const,
+    s: {
+      v: BT_PROTOCOL_VERSION,
+      li: 2,
+      ph: 'playing' as const,
+      el: 12.5,
+      wt: 14.2,
+      dtk: 1,
+      mrx: 420,
+      tr: 0,
+      tt: '',
+      ns: null,
+      bs: 500,
+      p: [],
+      e: [],
+      pk: [],
+      pr: [],
+      pl: [],
+      tp: [0, 3],
+      ru: ['5,7'],
+      tc: [{ c: 8, r: 9, t: 'empty' as const }],
+    },
+  };
+  const decodedState = decodeBtPacket(encodeBtPacket(statePkt));
+  assert.deepEqual(decodedState, statePkt);
+
+  assert.equal(decodeBtPacket(''), null);
+  assert.equal(decodeBtPacket('{broken json'), null);
+  assert.equal(decodeBtPacket(JSON.stringify({ t: 'unknown' })), null);
+  assert.equal(
+    decodeBtPacket(JSON.stringify({ t: 'state', s: { v: 999, li: 0, ph: 'playing', p: [], e: [] } })),
+    null
+  );
+});
+
+test('Bluetooth line buffer handles partial RFCOMM chunks and multi-line bursts cleanly', () => {
+  const received: string[] = [];
+  const buf = createLineBuffer((line) => received.push(line));
+  buf.push('{"t":"pause","pau');
+  assert.equal(received.length, 0);
+  buf.push('sed":true}\n{"t":"res');
+  assert.equal(received.length, 1);
+  buf.push('tart"}\n{"t":"bye"}\n');
+  assert.equal(received.length, 3);
+  assert.deepEqual(decodeBtPacket(received[0]), { t: 'pause', paused: true });
+  assert.deepEqual(decodeBtPacket(received[1]), { t: 'restart' });
+  assert.deepEqual(decodeBtPacket(received[2]), { t: 'bye' });
+
+  // Oversized garbage resets safely without throwing
+  const overflow = createLineBuffer((line) => received.push(line), 20);
+  overflow.push('x'.repeat(25));
+  overflow.push('{"t":"bye"}\n');
+  assert.equal(received.length, 4);
+  assert.deepEqual(decodeBtPacket(received[3]), { t: 'bye' });
+});
+
+test('sanitizeBtInput clamps axis bounds and coerces booleans safely', () => {
+  assert.deepEqual(
+    sanitizeBtInput({ mx: 99, my: -5, jh: 1, jp: 0, ap: 'yes', seq: -3 }),
+    { mx: 1, my: -1, jh: true, jp: false, ap: true, seq: 0 }
+  );
+  assert.deepEqual(sanitizeBtInput(null), {
+    mx: 0,
+    my: 0,
+    jh: false,
+    jp: false,
+    ap: false,
+    seq: 0,
+  });
+});
+
+test('Bluetooth UI strings exist in both Polish and English', () => {
+  const plKeys = Object.keys(UI_TEXT.pl.bt).sort();
+  const enKeys = Object.keys(UI_TEXT.en.bt).sort();
+  assert.deepEqual(plKeys, enKeys);
+  assert.ok(UI_TEXT.pl.bt.connectedHost('Tel').includes('Tel'));
+  assert.ok(UI_TEXT.en.bt.connectedGuest('Phone').includes('Phone'));
+});
+
 
 
