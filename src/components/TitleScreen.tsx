@@ -7,7 +7,6 @@ import { GameMode, LevelTheme, SkinId } from '../game/types';
 import { CapybaraFullPreview } from './CapybaraFullPreview';
 import { TitleEmblem } from './Icons';
 import { LanguageToggle } from './LanguageToggle';
-import { PWAInstallButton } from './PWAInstallButton';
 import { TitleBackdropFallback } from './AtlasMaps';
 import { WORLD_BASE_THEME, WORLD_MAP_BY_ID, WorldMap } from './WorldMap';
 
@@ -423,8 +422,6 @@ export function TitleScreen({
               <span>{t.playerTag(2)}</span>
             </button>
           </div>
-
-          <PWAInstallButton lang={lang} />
         </div>
       </div>
 
