@@ -178,7 +178,7 @@ function buildDesertLevel(): LevelDef {
   tiles[8][10] = 'citrusBlock';
   tiles[8][11] = 'brick';
   tiles[8][12] = 'citrusBlock';
-  tiles[7][28] = 'pow';
+  tiles[6][28] = 'pow';
   tiles[5][56] = 'citrusBlock';
   tiles[8][87] = 'citrusBlock';
 
@@ -281,8 +281,8 @@ function buildVolcanoLevel(): LevelDef {
   // Crates & secret blocks
   tiles[7][9] = 'citrusBlock';
   tiles[7][11] = 'citrusBlock';
-  tiles[6][63] = 'brick';
-  tiles[6][64] = 'citrusBlock';
+  tiles[5][63] = 'brick';
+  tiles[5][64] = 'citrusBlock';
   tiles[9][92] = 'crate';
   tiles[8][92] = 'crate';
 
@@ -299,7 +299,7 @@ function buildVolcanoLevel(): LevelDef {
   for (let c = 59; c <= 83; c += 2) {
     coins.push({ col: c, row: 12 + (c % 2) });
   }
-  coins.push({ col: 64, row: 5, kind: 'cherry' });
+  coins.push({ col: 64, row: 4, kind: 'cherry' });
   coins.push({ col: 72, row: 4, kind: 'cherry' });
   coins.push({ col: 79, row: 6, kind: 'cherry' });
   coins.push({ col: 94, row: 8, kind: 'cherry' });
@@ -328,7 +328,7 @@ function buildVolcanoLevel(): LevelDef {
       { col: 11, row: 7, content: 'pineapple' },
       { col: 49, row: 7, content: 'lava' },
       { col: 53, row: 7, content: 'jump' },
-      { col: 64, row: 6, content: 'heart' },
+      { col: 64, row: 5, content: 'heart' },
     ],
     coins,
     // Always place visible Lava Tangerines right in front of the lava lakes!
@@ -373,8 +373,8 @@ function buildFortressLevel(): LevelDef {
   fillRect(tiles, 36, 9, 41, 9, 'platform');
   fillRect(tiles, 44, 7, 49, 7, 'platform');
   tiles[9][33] = 'citrusBlock';
-  tiles[6][46] = 'pow';
-  tiles[6][47] = 'citrusBlock';
+  tiles[4][46] = 'pow';
+  tiles[4][47] = 'citrusBlock';
 
   // Narrow lava pit
   fillRect(tiles, 55, 13, 62, 15, 'lava');
@@ -382,14 +382,14 @@ function buildFortressLevel(): LevelDef {
 
   // Grand Boss Arena (63..95)
   fillRect(tiles, 63, 12, 95, 15, 'castle');
-  // Side high ledges for dodging boss
-  fillRect(tiles, 66, 8, 70, 8, 'platform');
-  fillRect(tiles, 79, 8, 83, 8, 'platform');
-  tiles[5][74] = 'citrusBlock';
-  tiles[5][75] = 'citrusBlock';
-  tiles[9][70] = 'brick';
-  tiles[9][72] = 'brick';
+  // Side high ledges for dodging boss (clear of central boss bricks)
+  fillRect(tiles, 64, 8, 68, 8, 'platform');
+  fillRect(tiles, 80, 8, 84, 8, 'platform');
+  tiles[5][72] = 'citrusBlock';
+  tiles[5][76] = 'citrusBlock';
+  tiles[9][71] = 'brick';
   tiles[9][74] = 'brick';
+  tiles[9][77] = 'brick';
 
   // Wall boundaries & ceiling beams
   fillRect(tiles, 0, 0, 0, 15, 'castle');
@@ -425,9 +425,9 @@ function buildFortressLevel(): LevelDef {
     ],
     rewards: [
       { col: 33, row: 9, content: 'pineapple' },
-      { col: 47, row: 6, content: 'heart' },
-      { col: 74, row: 5, content: 'shield' },
-      { col: 75, row: 5, content: 'pineapple' },
+      { col: 47, row: 4, content: 'heart' },
+      { col: 72, row: 5, content: 'shield' },
+      { col: 76, row: 5, content: 'pineapple' },
     ],
     coins,
     pickups: [
@@ -810,7 +810,9 @@ function buildCitadelLevel(): LevelDef {
   fillRect(tiles, 63, 10, 82, 15, 'castle');
   fillRect(tiles, 67, 7, 72, 7, 'platform');
   tiles[4][70] = 'citrusBlock';
-  fillRect(tiles, 76, 8, 80, 8, 'crate');
+  fillRect(tiles, 76, 9, 77, 9, 'crate');
+  tiles[8][77] = 'crate';
+  fillRect(tiles, 79, 9, 80, 9, 'crate');
 
   fillRect(tiles, 85, 11, 99, 15, 'castle');
 
@@ -894,13 +896,13 @@ function buildFinaleLevel(): LevelDef {
 
   // Royal boss arena!
   fillRect(tiles, 61, 12, 97, 15, 'castle');
-  fillRect(tiles, 64, 8, 69, 8, 'platform');
-  fillRect(tiles, 80, 8, 85, 8, 'platform');
-  tiles[5][73] = 'citrusBlock';
-  tiles[5][75] = 'citrusBlock';
-  tiles[9][70] = 'brick';
-  tiles[9][72] = 'brick';
+  fillRect(tiles, 64, 8, 68, 8, 'platform');
+  fillRect(tiles, 80, 8, 84, 8, 'platform');
+  tiles[5][72] = 'citrusBlock';
+  tiles[5][76] = 'citrusBlock';
+  tiles[9][71] = 'brick';
   tiles[9][74] = 'brick';
+  tiles[9][77] = 'brick';
 
   tiles[8][7] = 'citrusBlock';
   tiles[8][10] = 'citrusBlock';
@@ -944,8 +946,8 @@ function buildFinaleLevel(): LevelDef {
       { col: 13, row: 8, content: 'jump' },
       { col: 16, row: 8, content: 'shield' },
       { col: 49, row: 5, content: 'heart' },
-      { col: 73, row: 5, content: 'shield' },
-      { col: 75, row: 5, content: 'pineapple' },
+      { col: 72, row: 5, content: 'shield' },
+      { col: 76, row: 5, content: 'pineapple' },
     ],
     coins,
     pickups: [
@@ -984,97 +986,23 @@ interface ExtraLevelConfig {
   extraEnemies?: LevelDef['enemies'];
 }
 
-function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
-  const cols = cfg.hasBoss ? 96 : 92;
-  const rows = 16;
-  const tiles = makeGrid(cols, rows);
-  const g = cfg.groundTile;
-  const f = cfg.fillTile;
+function makeRng(seed: number) {
+  let s = seed >>> 0;
+  const next = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    int: (min: number, max: number) => min + Math.floor(next() * (max - min + 1)),
+    pick: <T,>(arr: T[]): T => arr[Math.floor(next() * arr.length)],
+  };
+}
 
-  // Opening safe ground
-  fillRect(tiles, 0, 12, 18, 12, g);
-  fillRect(tiles, 0, 13, 18, 15, f);
-
-  // First hazard section (water / lava / sky gap)
-  if (cfg.hazard === 'lava') {
-    fillRect(tiles, 19, 13, 27, 15, 'lava');
-    fillRect(tiles, 21, 10, 25, 10, 'platform');
-  } else if (cfg.hazard === 'water') {
-    fillRect(tiles, 19, 13, 27, 15, 'water');
-    fillRect(tiles, 21, 10, 24, 10, 'platform');
-  } else {
-    fillRect(tiles, 20, 11, 22, 11, 'platform');
-    fillRect(tiles, 24, 9, 26, 9, 'platform');
-  }
-
-  // Middle mainland
-  fillRect(tiles, 28, 12, 48, 12, g);
-  fillRect(tiles, 28, 13, 48, 15, f);
-
-  // Elevated terrace shaped by variant
-  if (cfg.variant % 2 === 0) {
-    fillRect(tiles, 34, 9, 43, 9, g);
-    fillRect(tiles, 34, 10, 43, 10, f);
-  } else {
-    fillRect(tiles, 32, 10, 38, 10, 'platform');
-    fillRect(tiles, 40, 8, 46, 8, 'platform');
-  }
-
-  // Second hazard / chasm
-  if (cfg.hazard === 'lava') {
-    fillRect(tiles, 49, 13, 59, 15, 'lava');
-    fillRect(tiles, 51, 9, 55, 9, 'platform');
-  } else if (cfg.hazard === 'water') {
-    fillRect(tiles, 49, 13, 58, 15, 'water');
-    fillRect(tiles, 51, 10, 56, 10, 'platform');
-  } else {
-    fillRect(tiles, 51, 10, 54, 10, 'platform');
-  }
-
-  // Final plateau or Boss Arena
-  fillRect(tiles, 60, 12, cols - 1, 12, g);
-  fillRect(tiles, 60, 13, cols - 1, 15, f);
-
-  if (cfg.hasBoss) {
-    fillRect(tiles, 66, 8, 72, 8, 'platform');
-    fillRect(tiles, 78, 8, 84, 8, 'platform');
-    tiles[5][75] = 'citrusBlock';
-    tiles[9][70] = 'brick';
-    tiles[9][72] = 'brick';
-    tiles[9][74] = 'brick';
-  } else {
-    fillRect(tiles, 68, 9, 73, 9, 'platform');
-    tiles[6][70] = 'citrusBlock';
-    tiles[11][79] = 'crate';
-    tiles[10][79] = 'crate';
-  }
-
-  // Bonus blocks & bricks
-  tiles[8][8] = 'brick';
-  tiles[8][9] = 'citrusBlock';
-  tiles[8][10] = 'brick';
-  tiles[8][14] = 'citrusBlock';
-  tiles[6][37] = 'pow';
-  tiles[6][39] = 'citrusBlock';
-  tiles[8][63] = 'citrusBlock';
-
-  // Left & right border walls
-  const useCastleWall =
-    cfg.theme === 'fortress' ||
-    cfg.theme === 'night' ||
-    cfg.theme === 'factory' ||
-    cfg.theme === 'space';
-  fillRect(tiles, 0, 0, 0, 15, useCastleWall ? 'castle' : 'stone');
-  fillRect(tiles, cols - 1, 0, cols - 1, 11, useCastleWall ? 'castle' : 'stone');
-
-  const coins: LevelDef['coins'] = [];
-  for (let c = 11; c <= 16; c++) coins.push({ col: c, row: 10 });
-  for (let c = 20; c <= 26; c += 2) coins.push({ col: c, row: 8, kind: c === 22 ? 'cherry' : 'coin' });
-  for (let c = 33; c <= 43; c += 2) coins.push({ col: c, row: 5 });
-  for (let c = 51; c <= 57; c += 2) coins.push({ col: c, row: 8, kind: 'cherry' });
-  for (let c = 67; c <= 74; c += 2) coins.push({ col: c, row: 7 });
-
-  const isFlyer = (k: LevelDef['enemies'][number]['kind']) =>
+function isFlyingEnemyKind(k: LevelDef['enemies'][number]['kind']): boolean {
+  return (
     k === 'swooper' ||
     k === 'ghost' ||
     k === 'crow' ||
@@ -1084,24 +1012,490 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
     k === 'gearDrone' ||
     k === 'sporeBat' ||
     k === 'prismWisp' ||
-    k === 'ufo';
-  const [e0, e1, e2, e3] = cfg.enemyPack;
-  const enemies: LevelDef['enemies'] = [
-    { kind: e0, col: 13, row: isFlyer(e0) ? 7 : 11, patrolRange: 3.5 },
-    { kind: e1, col: cfg.hazard === 'gap' ? 25 : 23, row: isFlyer(e1) ? 7 : cfg.hazard === 'gap' ? 8 : 9, patrolRange: 4.5 },
-    { kind: e2, col: 36, row: isFlyer(e2) ? 7 : cfg.variant % 2 === 0 ? 8 : 11, patrolRange: 3.5 },
-    { kind: e3, col: 45, row: isFlyer(e3) ? 7 : 11, patrolRange: 4 },
-    { kind: e1, col: 54, row: isFlyer(e1) ? 7 : cfg.hazard === 'lava' ? 8 : 9, patrolRange: 4.5 },
-    { kind: e0, col: 69, row: isFlyer(e0) ? 7 : cfg.hasBoss ? 11 : 8, patrolRange: 3.5 },
+    k === 'ufo' ||
+    k === 'boss'
+  );
+}
+
+function isStationaryShooterKind(k: LevelDef['enemies'][number]['kind']): boolean {
+  return k === 'spitter' || k === 'pufferfish' || k === 'steamTurret' || k === 'astroSlime';
+}
+
+function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
+  const parts = cfg.code.split('-').map((n) => parseInt(n, 10) || 1);
+  const worldIdx = parts[0] - 1;
+  const stageIdx = parts[1] - 1;
+  const rng = makeRng(levelSeed(cfg.code, worldIdx * 31 + stageIdx * 7 + cfg.variant * 13 + 17));
+
+  // Ensure every stage inside a world gets a different archetype and adjacent worlds diverge too
+  const archetype = (worldIdx * 3 + stageIdx * 5 + cfg.variant) % 8;
+  const bossStyle = (worldIdx + stageIdx + cfg.variant) % 4;
+  const openStyle = (worldIdx * 2 + stageIdx + rng.int(0, 4)) % 5;
+
+  const cols = cfg.hasBoss ? 96 + rng.int(0, 8) : 92 + rng.int(0, 14);
+  const rows = 16;
+  const tiles = makeGrid(cols, rows);
+  const g = cfg.groundTile;
+  const f = cfg.fillTile;
+  const hazTile: TileType = cfg.hazard === 'lava' ? 'lava' : cfg.hazard === 'water' ? 'water' : 'empty';
+  const hazAlt = cfg.hazard === 'lava' ? 'lava' : 'pineapple';
+  const bossArenaStart = cfg.hasBoss ? cols - 34 : cols;
+  const midEnd = cfg.hasBoss ? bossArenaStart - 2 : cols - 16;
+
+  const coins: LevelDef['coins'] = [];
+  const rewards: LevelDef['rewards'] = [];
+  const tufts: LevelDef['tufts'] = [];
+  const pickups: LevelDef['pickups'] = [];
+  const enemies: LevelDef['enemies'] = [];
+  const movingPlatforms: LevelDef['movingPlatforms'] = [];
+
+  const addGround = (c1: number, c2: number, topRow: number) => {
+    const a = Math.max(1, c1);
+    const b = Math.min(cols - 2, c2);
+    if (b < a) return;
+    fillRect(tiles, a, topRow, b, topRow, g);
+    if (topRow + 1 <= 15) fillRect(tiles, a, topRow + 1, b, 15, f);
+  };
+
+  const addCitrus = (c: number, r: number, content: LevelDef['rewards'][number]['content']) => {
+    if (c < 2 || c > cols - 3 || r < 2 || r > 12) return;
+    tiles[r][c] = 'citrusBlock';
+    rewards.push({ col: c, row: r, content });
+  };
+
+  const addHazard = (c1: number, c2: number, waterRow = 13) => {
+    if (cfg.hazard !== 'gap') {
+      fillRect(tiles, c1, waterRow, c2, 15, hazTile);
+    }
+  };
+
+  // Safe spawn pad (0..15..18)
+  const openEnd = 15 + rng.int(0, 3);
+  addGround(0, openEnd, 12);
+  tufts.push({ col: 6 + rng.int(0, 2), row: 11, content: 'turnip' });
+  pickups.push({
+    col: 10 + rng.int(0, 2),
+    row: 11,
+    kind: cfg.hazard === 'lava' ? 'lava' : 'pineapple',
+  });
+
+  // Varied opening block formations (never fixed at cols 8,9,10,14!)
+  if (openStyle === 0) {
+    const base = 7 + rng.int(0, 2);
+    tiles[8][base] = 'brick';
+    addCitrus(base + 1, 8, hazAlt);
+    tiles[8][base + 2] = 'brick';
+    for (let c = base; c <= base + 4; c++) coins.push({ col: c, row: 10 });
+  } else if (openStyle === 1) {
+    const base = 8 + rng.int(0, 2);
+    addCitrus(base, 8, hazAlt);
+    tiles[8][base + 2] = 'pow';
+    addCitrus(base + 4, 8, 'shield');
+    coins.push({ col: base + 1, row: 9, kind: 'cherry' }, { col: base + 3, row: 9, kind: 'cherry' });
+  } else if (openStyle === 2) {
+    const base = 9 + rng.int(0, 2);
+    tiles[11][base] = 'crate';
+    tiles[10][base] = 'crate';
+    tiles[11][base + 1] = 'crate';
+    addCitrus(base + 3, 8, 'jump');
+    for (let c = base - 1; c <= base + 2; c++) coins.push({ col: c, row: 7 });
+  } else if (openStyle === 3) {
+    const base = 7 + rng.int(0, 2);
+    fillRect(tiles, base, 9, base + 3, 9, 'platform');
+    addCitrus(base + 1, 6, hazAlt);
+    tiles[8][base + 5] = 'brick';
+    tiles[8][base + 6] = 'pow';
+    coins.push({ col: base + 1, row: 8 }, { col: base + 2, row: 8, kind: 'cherry' });
+  } else {
+    const base = 8 + rng.int(0, 2);
+    addGround(base, base + 3, 10);
+    addCitrus(base + 2, 7, 'shield');
+    tiles[11][base + 5] = 'crate';
+    coins.push({ col: base + 1, row: 9 }, { col: base + 2, row: 9, kind: 'cherry' });
+  }
+
+  // Track candidate ground spans for safe enemy/tuft placement
+  const spans: Array<{ c1: number; c2: number; floorRow: number }> = [
+    { c1: 11, c2: openEnd, floorRow: 12 },
   ];
+
+  // Mid-section built by archetype so every level has its own silhouette & rhythm
+  const [e0, e1, e2, e3] = cfg.enemyPack;
+  const cursorStart = openEnd + 1;
+
+  if (archetype === 0) {
+    // Rolling hills & stepped plateaus
+    const h1 = cursorStart + 5;
+    addHazard(cursorStart, h1 - 1);
+    fillRect(tiles, cursorStart + 1, 10, h1 - 2, 10, 'platform');
+    addGround(h1, h1 + 14, 11);
+    addGround(h1 + 4, h1 + 10, 9);
+    addCitrus(h1 + 7, 6, 'jump');
+    tiles[6][h1 + 5] = 'brick';
+    tiles[6][h1 + 9] = 'brick';
+    spans.push({ c1: h1, c2: h1 + 14, floorRow: 11 }, { c1: h1 + 4, c2: h1 + 10, floorRow: 9 });
+
+    const b1 = h1 + 15;
+    const h2 = Math.min(midEnd - 12, b1 + 8);
+    addHazard(b1, h2 - 1);
+    fillRect(tiles, b1 + 1, 9, h2 - 2, 9, 'platform');
+    for (let c = b1 + 1; c < h2 - 1; c += 2) coins.push({ col: c, row: 12 });
+
+    addGround(h2, midEnd, 12);
+    tiles[11][h2 + 4] = 'crate';
+    tiles[10][h2 + 4] = 'crate';
+    tiles[8][h2 + 7] = 'pow';
+    addCitrus(h2 + 8, 8, 'shield');
+    spans.push({ c1: h2, c2: midEnd, floorRow: 12 });
+    tufts.push({ col: h1 + 2, row: 10, content: hazAlt }, { col: h2 + 2, row: 11, content: 'heart' });
+  } else if (archetype === 1) {
+    // Twin asymmetric hazard crossings with moving bridge
+    const g1End = cursorStart + 7;
+    addHazard(cursorStart, g1End);
+    fillRect(tiles, cursorStart + 1, 10, cursorStart + 3, 10, 'platform');
+    fillRect(tiles, g1End - 2, 9, g1End - 1, 9, 'platform');
+    coins.push({ col: cursorStart + 4, row: 7, kind: 'cherry' }, { col: cursorStart + 5, row: 7, kind: 'cherry' });
+
+    const m1 = g1End + 1;
+    const m1End = m1 + 14;
+    addGround(m1, m1End, 12);
+    fillRect(tiles, m1 + 3, 9, m1 + 8, 9, 'platform');
+    addCitrus(m1 + 5, 6, 'pineapple');
+    tiles[6][m1 + 6] = 'pow';
+    tiles[11][m1 + 11] = 'crate';
+    tiles[11][m1 + 12] = 'crate';
+    spans.push({ c1: m1, c2: m1End, floorRow: 12 });
+
+    const g2Start = m1End + 1;
+    const g2End = Math.min(midEnd - 8, g2Start + 12);
+    addHazard(g2Start, g2End);
+    fillRect(tiles, g2Start + 3, 10, g2Start + 5, 10, 'platform');
+    movingPlatforms.push({
+      col: g2Start + 7,
+      row: 9,
+      endCol: Math.max(g2Start + 8, g2End - 2),
+      endRow: 8,
+      widthTiles: 2.5,
+      speed: 1.55,
+    });
+    for (let c = g2Start + 1; c <= g2End - 1; c += 2) {
+      coins.push({ col: c, row: cfg.hazard === 'gap' ? 7 : 12, kind: c % 4 === 0 ? 'cherry' : 'coin' });
+    }
+    addGround(g2End + 1, midEnd, 11);
+    spans.push({ c1: g2End + 1, c2: midEnd, floorRow: 11 });
+    tufts.push({ col: m1 + 2, row: 11, content: 'turnip' }, { col: g2End + 2, row: 10, content: hazAlt });
+  } else if (archetype === 2) {
+    // Skyway pillar hop gauntlet
+    let cur = cursorStart;
+    addHazard(cur, midEnd);
+    const pillarRows = [11, 9, 10, 8, 10, 11];
+    let pIdx = 0;
+    while (cur + 6 <= midEnd) {
+      const gap = pIdx === 0 ? 2 : 3;
+      cur += gap;
+      const pw = rng.int(3, 4);
+      const pEnd = Math.min(midEnd - 2, cur + pw - 1);
+      const pRow = pillarRows[pIdx % pillarRows.length];
+      if (pEnd >= cur) {
+        addGround(cur, pEnd, pRow);
+        spans.push({ c1: cur, c2: pEnd, floorRow: pRow });
+        coins.push({ col: cur + 1, row: pRow - 2, kind: pIdx % 2 === 1 ? 'cherry' : 'coin' });
+        if (pIdx === 1 || pIdx === 3) {
+          addCitrus(cur + 1, pRow - 3, pIdx === 1 ? 'jump' : 'shield');
+        }
+        if (pIdx === 2) {
+          tiles[pRow - 3][cur + 1] = 'pow';
+        }
+      }
+      cur = pEnd + 1;
+      pIdx++;
+    }
+    if (midEnd - cur > 2) {
+      addGround(cur, midEnd, 12);
+      spans.push({ c1: cur, c2: midEnd, floorRow: 12 });
+    }
+    if (spans.length > 2) {
+      tufts.push({ col: spans[1].c1 + 1, row: spans[1].floorRow - 1, content: hazAlt });
+    }
+  } else if (archetype === 3) {
+    // Vertical canyon climb up to high sky ridge, then dive down
+    const s1 = cursorStart + 2;
+    addGround(cursorStart, midEnd, 12);
+    addGround(s1 + 2, s1 + 8, 10);
+    addGround(s1 + 9, s1 + 19, 8);
+    fillRect(tiles, s1 + 11, 5, s1 + 16, 5, 'platform');
+    addCitrus(s1 + 13, 2, 'heart');
+    tiles[7][s1 + 10] = 'crate';
+    tiles[7][s1 + 17] = 'crate';
+    for (let c = s1 + 11; c <= s1 + 16; c++) coins.push({ col: c, row: 4, kind: c % 2 === 0 ? 'cherry' : 'coin' });
+
+    const valleyStart = s1 + 20;
+    const valleyEnd = Math.min(midEnd - 6, valleyStart + 10);
+    fillRect(tiles, valleyStart, 12, valleyEnd, 15, 'empty');
+    addHazard(valleyStart, valleyEnd);
+    fillRect(tiles, valleyStart + 2, 10, valleyStart + 5, 10, 'platform');
+    tiles[7][valleyStart + 3] = 'pow';
+    tiles[7][valleyStart + 4] = 'brick';
+    addGround(valleyEnd + 1, midEnd, 11);
+    spans.push(
+      { c1: s1 + 2, c2: s1 + 8, floorRow: 10 },
+      { c1: s1 + 9, c2: s1 + 19, floorRow: 8 },
+      { c1: valleyEnd + 1, c2: midEnd, floorRow: 11 }
+    );
+    tufts.push({ col: s1 + 4, row: 9, content: 'jump' }, { col: s1 + 14, row: 7, content: 'pineapple' });
+  } else if (archetype === 4) {
+    // Ruined colonnade: crate walls, alternating brick arches, upper bypass
+    addGround(cursorStart, midEnd, 12);
+    const p1 = cursorStart + 3;
+    tiles[11][p1] = 'crate';
+    tiles[10][p1] = 'crate';
+    tiles[9][p1] = 'crate';
+    tiles[8][p1 + 4] = 'brick';
+    addCitrus(p1 + 5, 8, 'pineapple');
+    tiles[8][p1 + 6] = 'brick';
+    fillRect(tiles, p1 + 3, 5, p1 + 9, 5, 'platform');
+    for (let c = p1 + 3; c <= p1 + 9; c += 2) coins.push({ col: c, row: 4, kind: 'cherry' });
+
+    const dip1 = p1 + 11;
+    const dip2 = Math.min(midEnd - 12, dip1 + 6);
+    fillRect(tiles, dip1, 12, dip2, 15, 'empty');
+    addHazard(dip1, dip2);
+    fillRect(tiles, dip1 + 1, 9, dip2 - 1, 9, 'platform');
+
+    const p2 = dip2 + 3;
+    if (p2 + 8 < midEnd) {
+      tiles[11][p2] = 'crate';
+      tiles[10][p2] = 'crate';
+      tiles[11][p2 + 1] = 'crate';
+      tiles[8][p2 + 4] = 'pow';
+      addCitrus(p2 + 6, 8, 'shield');
+      fillRect(tiles, p2 + 2, 10, p2 + 3, 10, 'empty');
+      tiles[10][p2] = 'crate';
+    }
+    spans.push({ c1: cursorStart, c2: dip1 - 1, floorRow: 12 }, { c1: dip2 + 1, c2: midEnd, floorRow: 12 });
+    tufts.push({ col: cursorStart + 1, row: 11, content: 'pineapple' }, { col: dip2 + 2, row: 11, content: 'turnip' });
+  } else if (archetype === 5) {
+    // Wide central lagoon / magma basin with stepping islands & treasure
+    const basinStart = cursorStart + 1;
+    const basinEnd = Math.min(midEnd - 10, basinStart + 21);
+    addHazard(basinStart, basinEnd);
+    const isl1 = basinStart + 4;
+    const isl2 = basinStart + 11;
+    const isl3 = basinStart + 17;
+    addGround(isl1, isl1 + 2, 11);
+    fillRect(tiles, isl2, 9, isl2 + 3, 9, 'platform');
+    addCitrus(isl2 + 1, 6, hazAlt);
+    addGround(isl3, Math.min(basinEnd - 1, isl3 + 2), 10);
+    for (let c = basinStart + 1; c < basinEnd; c += 2) {
+      coins.push({ col: c, row: cfg.hazard === 'gap' ? 8 : 13, kind: c % 6 === 0 ? 'cherry' : 'coin' });
+    }
+    if (cfg.hazard === 'gap') {
+      movingPlatforms.push({
+        col: basinStart + 1,
+        row: 11,
+        endCol: isl1 - 1,
+        endRow: 10,
+        widthTiles: 2,
+        speed: 1.4,
+      });
+      movingPlatforms.push({
+        col: isl2 + 4,
+        row: 10,
+        endCol: isl3 - 1,
+        endRow: 10,
+        widthTiles: 2,
+        speed: 1.6,
+      });
+    }
+    addGround(basinEnd + 1, midEnd, 12);
+    tiles[8][basinEnd + 4] = 'pow';
+    addCitrus(basinEnd + 5, 8, 'shield');
+    spans.push(
+      { c1: isl1, c2: isl1 + 2, floorRow: 11 },
+      { c1: basinEnd + 1, c2: midEnd, floorRow: 12 }
+    );
+    tufts.push({ col: isl1 + 1, row: 10, content: hazAlt }, { col: basinEnd + 2, row: 11, content: 'heart' });
+  } else if (archetype === 6) {
+    // Zig-zag platform towers
+    addHazard(cursorStart, midEnd);
+    let cur = cursorStart + 2;
+    let high = false;
+    while (cur + 6 <= midEnd) {
+      const tw = 4;
+      const topR = high ? 8 : 11;
+      addGround(cur, cur + tw, topR);
+      if (!high) {
+        fillRect(tiles, cur + 1, 7, cur + tw + 1, 7, 'platform');
+        addCitrus(cur + 2, 4, 'jump');
+      } else {
+        tiles[topR - 3][cur + 2] = 'pow';
+      }
+      coins.push({ col: cur + 1, row: topR - 2 }, { col: cur + 3, row: topR - 2, kind: 'cherry' });
+      spans.push({ c1: cur, c2: cur + tw, floorRow: topR });
+      cur += tw + 4;
+      high = !high;
+    }
+    if (cur < midEnd) {
+      addGround(cur, midEnd, 12);
+      spans.push({ c1: cur, c2: midEnd, floorRow: 12 });
+    }
+  } else {
+    // Fast tempo sprint gauntlet with rhythmic dips and varied clusters
+    let cur = cursorStart;
+    let blockIdx = 0;
+    while (cur + 9 <= midEnd) {
+      const gapW = blockIdx % 2 === 0 ? 3 : 5;
+      addHazard(cur, cur + gapW - 1);
+      if (gapW >= 5) {
+        fillRect(tiles, cur + 1, 10, cur + 3, 10, 'platform');
+      }
+      cur += gapW;
+      const segW = 6 + rng.int(0, 2);
+      const segEnd = Math.min(midEnd, cur + segW - 1);
+      const topR = blockIdx % 3 === 1 ? 10 : 12;
+      addGround(cur, segEnd, topR);
+      spans.push({ c1: cur, c2: segEnd, floorRow: topR });
+      if (blockIdx === 0) {
+        addCitrus(cur + 2, topR - 4, hazAlt);
+        tiles[topR - 4][cur + 3] = 'brick';
+      } else if (blockIdx === 1) {
+        tiles[topR - 1][cur + 2] = 'crate';
+        tiles[topR - 2][cur + 2] = 'crate';
+      } else if (blockIdx === 2) {
+        tiles[topR - 4][cur + 2] = 'pow';
+        addCitrus(cur + 4, topR - 4, 'shield');
+      }
+      coins.push({ col: cur + 1, row: topR - 2 }, { col: cur + 3, row: topR - 2, kind: 'cherry' });
+      cur = segEnd + 1;
+      blockIdx++;
+    }
+    if (cur <= midEnd) {
+      addGround(cur, midEnd, 12);
+      spans.push({ c1: cur, c2: midEnd, floorRow: 12 });
+    }
+  }
+
+  // Final connector & either Goal runway or one of 4 distinct Boss Arenas
+  addGround(midEnd + 1, cols - 1, 12);
+  if (cfg.hasBoss) {
+    const a0 = bossArenaStart;
+    if (bossStyle === 0) {
+      // Twin Balcony Arena
+      fillRect(tiles, a0 + 4, 8, a0 + 8, 8, 'platform');
+      fillRect(tiles, a0 + 20, 8, a0 + 24, 8, 'platform');
+      addCitrus(a0 + 14, 5, 'heart');
+      tiles[9][a0 + 11] = 'brick';
+      tiles[9][a0 + 14] = 'brick';
+      tiles[9][a0 + 17] = 'brick';
+    } else if (bossStyle === 1) {
+      // Tri-Tier Arena (open bricks in gaps between low ledges)
+      fillRect(tiles, a0 + 3, 9, a0 + 6, 9, 'platform');
+      fillRect(tiles, a0 + 22, 9, a0 + 25, 9, 'platform');
+      fillRect(tiles, a0 + 12, 6, a0 + 16, 6, 'platform');
+      addCitrus(a0 + 14, 3, 'shield');
+      tiles[9][a0 + 9] = 'brick';
+      tiles[9][a0 + 13] = 'brick';
+      tiles[9][a0 + 16] = 'brick';
+      tiles[9][a0 + 19] = 'brick';
+    } else if (bossStyle === 2) {
+      // Stepped Colosseum
+      addGround(a0 + 2, a0 + 4, 10);
+      addGround(a0 + 23, a0 + 25, 10);
+      fillRect(tiles, a0 + 5, 7, a0 + 8, 7, 'platform');
+      fillRect(tiles, a0 + 20, 7, a0 + 22, 7, 'platform');
+      addCitrus(a0 + 14, 5, 'pineapple');
+      tiles[9][a0 + 11] = 'brick';
+      tiles[9][a0 + 14] = 'brick';
+      tiles[9][a0 + 17] = 'brick';
+    } else {
+      // Floating Canopy Arena
+      fillRect(tiles, a0 + 3, 8, a0 + 7, 8, 'platform');
+      fillRect(tiles, a0 + 20, 7, a0 + 24, 7, 'platform');
+      movingPlatforms.push({
+        col: a0 + 10,
+        row: 6,
+        endCol: a0 + 16,
+        endRow: 6,
+        widthTiles: 2.5,
+        speed: 1.4,
+      });
+      addCitrus(a0 + 5, 5, 'heart');
+      tiles[9][a0 + 10] = 'brick';
+      tiles[9][a0 + 13] = 'brick';
+      tiles[9][a0 + 16] = 'brick';
+      tiles[9][a0 + 19] = 'brick';
+    }
+    tufts.push(
+      { col: a0 + 2, row: 11, content: 'pineapple' },
+      { col: a0 + 12, row: 11, content: 'turnip' },
+      { col: a0 + 18, row: 11, content: 'turnip' }
+    );
+    enemies.push({ kind: 'boss', col: a0 + 22, row: 11, patrolRange: 6 });
+    if (cfg.bossId === 'vampire') {
+      pickups.push(
+        { col: a0 + 1, row: 11, kind: 'pineapple' },
+        { col: a0 + 15, row: 11, kind: 'pineapple' }
+      );
+    }
+  } else {
+    // Varied non-boss finish runway
+    const finishCol = cols - 15;
+    if (archetype % 2 === 0) {
+      fillRect(tiles, finishCol, 9, finishCol + 4, 9, 'platform');
+      addCitrus(finishCol + 2, 6, 'heart');
+      tiles[11][finishCol + 7] = 'crate';
+      tiles[10][finishCol + 7] = 'crate';
+    } else {
+      addGround(finishCol + 1, finishCol + 4, 10);
+      addCitrus(finishCol + 2, 7, 'heart');
+      tiles[11][finishCol + 6] = 'crate';
+    }
+    tufts.push({ col: cols - 8, row: 11, content: 'turnip' });
+    spans.push({ c1: midEnd + 1, c2: cols - 8, floorRow: 12 });
+  }
+
+  // Place enemyPack cleanly onto valid spans (or sky for flyers)
+  const pack = [e0, e1, e2, e3];
+  for (let i = 0; i < pack.length; i++) {
+    const kind = pack[i];
+    if (isFlyingEnemyKind(kind)) {
+      const fx = Math.min(midEnd - 3, 18 + i * Math.max(10, Math.floor((midEnd - 22) / 4)));
+      enemies.push({ kind, col: fx, row: 6 + (i % 2), patrolRange: 4.5 });
+    } else if (kind === 'lavaFrog' && cfg.hazard === 'lava') {
+      const fx = Math.min(midEnd - 4, openEnd + 4 + i * 11);
+      enemies.push({ kind, col: fx, row: 12, patrolRange: 3 });
+    } else if (spans.length > 0) {
+      const sp = spans[Math.min(spans.length - 1, i % spans.length)];
+      const spanLen = sp.c2 - sp.c1;
+      const ec = sp.c1 + Math.max(0, Math.floor(spanLen * (0.35 + ((i * 23) % 45) / 100)));
+      enemies.push({
+        kind,
+        col: ec,
+        row: sp.floorRow - 1,
+        patrolRange: isStationaryShooterKind(kind) ? 0 : Math.max(1, Math.min(4, spanLen * 0.45)),
+      });
+    }
+  }
+  if (!cfg.hasBoss) {
+    enemies.push({
+      kind: e2,
+      col: isFlyingEnemyKind(e2) ? cols - 14 : cols - 12,
+      row: isFlyingEnemyKind(e2) ? 7 : 11,
+      patrolRange: isFlyingEnemyKind(e2) ? 4 : 3,
+    });
+  }
   if (cfg.extraEnemies) {
     enemies.push(...cfg.extraEnemies);
   }
-  if (cfg.hasBoss) {
-    enemies.push({ kind: 'boss', col: 83, row: 9, patrolRange: 6 });
-  } else {
-    enemies.push({ kind: e2, col: 76, row: isFlyer(e2) ? 7 : 11, patrolRange: 3.5 });
-  }
+
+  // Left & right border walls
+  const useCastleWall =
+    cfg.theme === 'fortress' ||
+    cfg.theme === 'night' ||
+    cfg.theme === 'factory' ||
+    cfg.theme === 'space';
+  fillRect(tiles, 0, 0, 0, 15, useCastleWall ? 'castle' : 'stone');
+  fillRect(tiles, cols - 1, 0, cols - 1, 11, useCastleWall ? 'castle' : 'stone');
 
   return {
     id: 0,
@@ -1115,49 +1509,15 @@ function buildExtraLevel(cfg: ExtraLevelConfig): LevelDef {
     spawnP1: { col: 3, row: 10 },
     spawnP2: { col: 5, row: 10 },
     goal: { col: cols - 5, row: 10 },
-    tufts: [
-      { col: 7, row: 11, content: 'turnip' },
-      { col: 15, row: 11, content: cfg.hazard === 'lava' ? 'lava' : 'pineapple' },
-      { col: 30, row: 11, content: 'turnip' },
-      { col: 35, row: cfg.variant % 2 === 0 ? 8 : 11, content: 'jump' },
-      { col: 47, row: 11, content: 'shield' },
-      { col: 62, row: 11, content: 'heart' },
-      { col: 71, row: 11, content: 'pineapple' },
-      { col: 81, row: 11, content: 'turnip' },
-    ],
-    rewards: [
-      { col: 9, row: 8, content: cfg.hazard === 'lava' ? 'lava' : 'pineapple' },
-      { col: 14, row: 8, content: 'shield' },
-      { col: 39, row: 6, content: 'jump' },
-      { col: 63, row: 8, content: cfg.hazard === 'lava' ? 'lava' : 'pineapple' },
-      ...(cfg.hasBoss ? [{ col: 75, row: 5, content: 'heart' as const }] : [{ col: 70, row: 6, content: 'heart' as const }]),
-    ],
+    tufts,
+    rewards,
     coins,
-    pickups: [
-      ...(cfg.hazard === 'lava'
-        ? [
-            { col: 16, row: 11, kind: 'lava' as const },
-            { col: 47, row: 11, kind: 'lava' as const },
-          ]
-        : [{ col: 12, row: 11, kind: 'pineapple' as const }]),
-      ...(cfg.bossId === 'vampire'
-        ? [
-            { col: 61, row: 11, kind: 'pineapple' as const },
-            { col: 76, row: 11, kind: 'pineapple' as const },
-          ]
-        : []),
-    ],
+    pickups,
     enemies,
-    movingPlatforms:
-      cfg.hazard === 'gap'
-        ? [
-            { col: 20, row: 11, endCol: 25, endRow: 11, widthTiles: 3, speed: 1.5 },
-            { col: 50, row: 10, endCol: 57, endRow: 10, widthTiles: 3, speed: 1.7 },
-          ]
-        : [{ col: 55, row: 10, endCol: 59, endRow: 10, widthTiles: 2, speed: 1.4 }],
+    movingPlatforms,
     hasBoss: Boolean(cfg.hasBoss),
     bossId: cfg.bossId,
-    bossArenaStartCol: cfg.hasBoss ? 60 : undefined,
+    bossArenaStartCol: cfg.hasBoss ? bossArenaStart : undefined,
   };
 }
 
@@ -1757,7 +2117,7 @@ function findFloorTile(level: LevelDef, row: number, anchorCol: number): TileTyp
 
 function extendAndVaryLevel(level: LevelDef, index: number): LevelDef {
   const seed = levelSeed(level.code, index);
-  const extraCols = 22 + (seed % 5);
+  const extraCols = 18 + (seed % 11);
   const insertionCol = level.hasBoss
     ? level.bossArenaStartCol ?? Math.max(12, level.goal.col - 12)
     : Math.max(12, level.goal.col - 8);
@@ -1771,7 +2131,7 @@ function extendAndVaryLevel(level: LevelDef, index: number): LevelDef {
     ...row.slice(insertionCol),
   ]);
 
-  // Insert a longer, varied route before the final approach or boss arena.
+  // Insert a varied route before the final approach or boss arena.
   for (let col = insertionCol; col < insertionCol + extraCols; col++) {
     tiles[floorRow][col] = floorTile;
     for (let row = floorRow + 1; row < level.rows; row++) {
@@ -1780,7 +2140,7 @@ function extendAndVaryLevel(level: LevelDef, index: number): LevelDef {
   }
 
   const routeStart = insertionCol + 2;
-  const pattern = seed % 4;
+  const pattern = seed % 6;
   const movingPlatforms: LevelDef['movingPlatforms'] = level.movingPlatforms.map((platform) => ({
     ...platform,
     col: platform.col >= insertionCol ? platform.col + extraCols : platform.col,
@@ -1789,68 +2149,88 @@ function extendAndVaryLevel(level: LevelDef, index: number): LevelDef {
   const extraRewards: LevelDef['rewards'] = [];
   if (pattern === 0) {
     fillRect(tiles, routeStart, floorRow - 3, routeStart + 3, floorRow - 3, 'platform');
-    fillRect(tiles, routeStart + 11, floorRow - 4, routeStart + 14, floorRow - 4, 'platform');
+    fillRect(tiles, routeStart + 9, floorRow - 4, routeStart + 12, floorRow - 4, 'platform');
   } else if (pattern === 1) {
     if (level.hasBoss) {
       fillRect(tiles, routeStart + 2, floorRow - 3, routeStart + 5, floorRow - 3, 'platform');
-      fillRect(tiles, routeStart + 12, floorRow - 2, routeStart + 15, floorRow - 2, 'platform');
+      fillRect(tiles, routeStart + 10, floorRow - 2, routeStart + 13, floorRow - 2, 'platform');
     } else {
       tiles[floorRow - 3][routeStart + 2] = 'brick';
       tiles[floorRow - 3][routeStart + 3] = 'citrusBlock';
       tiles[floorRow - 3][routeStart + 4] = 'brick';
-      tiles[floorRow - 2][routeStart + 12] = 'citrusBlock';
+      tiles[floorRow - 3][routeStart + 11] = 'citrusBlock';
       extraRewards.push(
         { col: routeStart + 3, row: floorRow - 3, content: 'pineapple' },
-        { col: routeStart + 12, row: floorRow - 2, content: 'heart' }
+        { col: routeStart + 11, row: floorRow - 3, content: 'heart' }
       );
     }
-    tiles[floorRow - 1][routeStart + 8] = floorTile;
+    tiles[floorRow - 1][routeStart + 7] = floorTile;
   } else if (pattern === 2) {
     movingPlatforms.push({
-      col: routeStart + 5,
+      col: routeStart + 4,
       row: floorRow - 3,
-      endCol: routeStart + 11,
+      endCol: routeStart + 10,
       endRow: floorRow - 4,
       widthTiles: 2.5,
-      speed: 1.15,
+      speed: 1.25,
     });
-    fillRect(tiles, routeStart + 14, floorRow - 3, routeStart + 17, floorRow - 3, 'platform');
+    fillRect(tiles, routeStart + 12, floorRow - 3, routeStart + 15, floorRow - 3, 'platform');
+  } else if (pattern === 3) {
+    // Stepped mound & smashable crate barricade
+    tiles[floorRow - 1][routeStart + 3] = 'crate';
+    tiles[floorRow - 2][routeStart + 3] = 'crate';
+    tiles[floorRow - 1][routeStart + 4] = 'crate';
+    fillRect(tiles, routeStart + 8, floorRow - 3, routeStart + 12, floorRow - 3, 'platform');
+    tiles[floorRow - 6][routeStart + 10] = 'pow';
+  } else if (pattern === 4) {
+    // Small splash pit / dry chasm with stepping bridge
+    const pitStart = routeStart + 4;
+    const pitEnd = Math.min(insertionCol + extraCols - 4, pitStart + 5);
+    const haz: TileType =
+      level.theme === 'volcano' || level.theme === 'fortress'
+        ? 'lava'
+        : level.theme === 'ocean' || level.theme === 'meadow'
+        ? 'water'
+        : 'empty';
+    fillRect(tiles, pitStart, floorRow, pitEnd, level.rows - 1, 'empty');
+    if (haz !== 'empty') fillRect(tiles, pitStart, floorRow + 1, pitEnd, level.rows - 1, haz);
+    fillRect(tiles, pitStart + 1, floorRow - 2, pitEnd - 1, floorRow - 2, 'platform');
   } else {
     fillRect(tiles, routeStart + 2, floorRow - 3, routeStart + 5, floorRow - 3, 'platform');
-    fillRect(tiles, routeStart + 10, floorRow - 4, routeStart + 13, floorRow - 4, 'platform');
-    tiles[floorRow - 1][routeStart + 18] = floorTile;
+    fillRect(tiles, routeStart + 8, floorRow - 4, routeStart + 11, floorRow - 4, 'platform');
+    tiles[floorRow - 1][routeStart + 14] = floorTile;
   }
 
   const bonusCoins: LevelDef['coins'] = [];
-  for (let coin = 0; coin < 6; coin++) {
+  for (let coin = 0; coin < 5; coin++) {
     const col = routeStart + 2 + coin * 3;
-    const row = floorRow - 5 + ((pattern + coin) % 2);
-    bonusCoins.push({ col, row, kind: coin === 2 || coin === 5 ? 'cherry' : 'coin' });
+    if (col < insertionCol + extraCols - 2) {
+      const row = floorRow - 5 + ((pattern + coin) % 2);
+      bonusCoins.push({ col, row, kind: coin === 2 || coin === 4 ? 'cherry' : 'coin' });
+    }
   }
 
   const groundEnemyKinds = level.enemies
     .map((enemy) => enemy.kind)
-    .filter(
-      (kind) =>
-        kind !== 'boss' &&
-        kind !== 'swooper' &&
-        kind !== 'ghost' &&
-        kind !== 'crow' &&
-        kind !== 'facelessShadow' &&
-        kind !== 'snowOwl' &&
-        kind !== 'jellyfish' &&
-        kind !== 'gearDrone' &&
-        kind !== 'sporeBat' &&
-        kind !== 'prismWisp' &&
-        kind !== 'ufo'
-    );
-  const extraEnemyKind = groundEnemyKinds.length > 0 ? groundEnemyKinds[seed % groundEnemyKinds.length] : 'hopper';
+    .filter((kind) => !isFlyingEnemyKind(kind) && kind !== 'lavaFrog' && kind !== 'crab');
+  const extraEnemyKind =
+    groundEnemyKinds.length > 0 ? groundEnemyKinds[seed % groundEnemyKinds.length] : 'hopper';
+  const enemyCol = insertionCol + Math.min(extraCols - 4, 12);
+  const enemyRow =
+    tiles[floorRow]?.[enemyCol] && tiles[floorRow][enemyCol] !== 'empty' && tiles[floorRow][enemyCol] !== 'lava' && tiles[floorRow][enemyCol] !== 'water'
+      ? floorRow - 1
+      : floorRow - 3;
   const enemies: LevelDef['enemies'] = [
     ...level.enemies.map((enemy) => ({
       ...enemy,
       col: enemy.col >= insertionCol ? enemy.col + extraCols : enemy.col,
     })),
-    { kind: extraEnemyKind, col: insertionCol + 13, row: floorRow - 1, patrolRange: 2 },
+    {
+      kind: extraEnemyKind,
+      col: enemyCol,
+      row: enemyRow,
+      patrolRange: isStationaryShooterKind(extraEnemyKind) ? 0 : 2,
+    },
   ];
 
   return {
@@ -1889,12 +2269,253 @@ function extendAndVaryLevel(level: LevelDef, index: number): LevelDef {
   };
 }
 
+function isSolidOrPlatform(tile: TileType): boolean {
+  return (
+    tile === 'ground' ||
+    tile === 'dirt' ||
+    tile === 'stone' ||
+    tile === 'sand' ||
+    tile === 'castle' ||
+    tile === 'brick' ||
+    tile === 'citrusBlock' ||
+    tile === 'pow' ||
+    tile === 'crate' ||
+    tile === 'platform'
+  );
+}
+
+function isSolidForHeadroom(tile: TileType): boolean {
+  return tile !== 'empty' && tile !== 'lava' && tile !== 'water' && tile !== 'spike';
+}
+
+function isSolidTileLocal(tile: TileType): boolean {
+  return isSolidOrPlatform(tile) && tile !== 'platform';
+}
+
+function sanitizeLevel(level: LevelDef): LevelDef {
+  const tiles = level.tiles.map((r) => [...r]);
+  const cols = level.cols;
+  const rows = level.rows;
+  const tileAt = (c: number, r: number): TileType =>
+    c >= 0 && c < cols && r >= 0 && r < rows ? tiles[r][c] : 'empty';
+
+  // Build mutable reward map keyed by col,row
+  const rewardMap = new Map<string, LevelDef['rewards'][number]['content']>();
+  for (const rw of level.rewards) {
+    rewardMap.set(`${rw.col},${rw.row}`, rw.content);
+  }
+
+  // 1) Ensure boss bricks are never capped directly by a platform
+  if (level.hasBoss && level.bossArenaStartCol !== undefined) {
+    for (let r = 1; r < rows; r++) {
+      for (let c = level.bossArenaStartCol; c < cols; c++) {
+        if (tiles[r][c] === 'brick' && tileAt(c, r - 1) === 'platform') {
+          tiles[r - 1][c] = 'empty';
+        }
+      }
+    }
+  }
+
+  // 2) Ensure citrusBlock & pow always have >= 2 empty rows directly beneath them
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 1; c < cols - 1; c++) {
+      const t = tiles[r][c];
+      if (t !== 'citrusBlock' && t !== 'pow') continue;
+      const b1 = tileAt(c, r + 1);
+      const b2 = tileAt(c, r + 2);
+      if (isSolidForHeadroom(b1) || isSolidForHeadroom(b2)) {
+        // Compute lowest target row upward with 2 clear rows below
+        let destR = r;
+        while (
+          destR >= 2 &&
+          (isSolidForHeadroom(tileAt(c, destR + 1)) || isSolidForHeadroom(tileAt(c, destR + 2)) || isSolidForHeadroom(tileAt(c, destR)))
+        ) {
+          destR--;
+        }
+        // If current cell is already blocked, try moving upward
+        let targetR = r;
+        for (let tryR = r - 1; tryR >= 2; tryR--) {
+          if (
+            tileAt(c, tryR) === 'empty' &&
+            !isSolidForHeadroom(tileAt(c, tryR + 1)) &&
+            !isSolidForHeadroom(tileAt(c, tryR + 2))
+          ) {
+            targetR = tryR;
+            break;
+          }
+        }
+        if (targetR !== r) {
+          tiles[targetR][c] = t;
+          tiles[r][c] = 'empty';
+          const key = `${c},${r}`;
+          if (rewardMap.has(key)) {
+            const val = rewardMap.get(key)!;
+            rewardMap.delete(key);
+            rewardMap.set(`${c},${targetR}`, val);
+          }
+        } else if (isSolidForHeadroom(b1) && b1 === 'platform') {
+          tiles[r + 1][c] = 'empty';
+        }
+      }
+    }
+  }
+
+  // 3) Ground any crate floating exactly 1 empty row above solid ground
+  for (let r = rows - 3; r >= 0; r--) {
+    for (let c = 1; c < cols - 1; c++) {
+      if (tiles[r][c] === 'crate' && tileAt(c, r + 1) === 'empty' && isSolidTileLocal(tileAt(c, r + 2))) {
+        tiles[r + 1][c] = 'crate';
+        tiles[r][c] = 'empty';
+      }
+    }
+  }
+
+  // 4) Sync rewards list strictly with citrusBlock tiles
+  const rewards: LevelDef['rewards'] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (tiles[r][c] === 'citrusBlock') {
+        rewards.push({
+          col: c,
+          row: r,
+          content: rewardMap.get(`${c},${r}`) ?? 'pineapple',
+        });
+      }
+    }
+  }
+
+  // 5) Keep coins & pickups out of solid blocks
+  const coins = level.coins
+    .filter((co) => co.col >= 1 && co.col < cols - 1 && co.row >= 0 && co.row < rows)
+    .map((co) => {
+      let r = co.row;
+      while (r > 0 && isSolidTileLocal(tileAt(co.col, r))) r--;
+      return { ...co, row: r };
+    })
+    .filter((co) => !isSolidTileLocal(tileAt(co.col, co.row)));
+
+  const pickups = level.pickups
+    .filter((pk) => pk.col >= 1 && pk.col < cols - 1 && pk.row >= 0 && pk.row < rows)
+    .map((pk) => {
+      let r = pk.row;
+      while (r > 0 && isSolidTileLocal(tileAt(pk.col, r))) r--;
+      return { ...pk, row: r };
+    })
+    .filter((pk) => !isSolidTileLocal(tileAt(pk.col, pk.row)));
+
+  // 6) Keep tufts strictly on supported surfaces
+  const tufts: LevelDef['tufts'] = [];
+  for (const tf of level.tufts) {
+    let r = tf.row;
+    while (r > 0 && isSolidTileLocal(tileAt(tf.col, r))) r--;
+    if (isSolidOrPlatform(tileAt(tf.col, r + 1))) {
+      tufts.push({ ...tf, row: r });
+    }
+  }
+
+  // 7) Ensure every ground enemy is supported, clear of solid tiles, and clamped to its contiguous support span
+  const enemies: LevelDef['enemies'] = [];
+  const isPerchTile = (t: TileType) =>
+    t === 'ground' ||
+    t === 'dirt' ||
+    t === 'stone' ||
+    t === 'sand' ||
+    t === 'castle' ||
+    t === 'platform';
+  const enemySupportOk = (kind: LevelDef['enemies'][number]['kind'], t: TileType) =>
+    isSolidOrPlatform(t) ||
+    (kind === 'lavaFrog' && t === 'lava') ||
+    (kind === 'crab' && t === 'water');
+  const enemyPerchOk = (kind: LevelDef['enemies'][number]['kind'], t: TileType) =>
+    isPerchTile(t) ||
+    (kind === 'lavaFrog' && t === 'lava') ||
+    (kind === 'crab' && t === 'water');
+
+  for (const rawE of level.enemies) {
+    if (isFlyingEnemyKind(rawE.kind)) {
+      let r = rawE.row;
+      while (r > 1 && isSolidTileLocal(tileAt(rawE.col, r))) r--;
+      enemies.push({ ...rawE, row: r });
+      continue;
+    }
+
+    let ec = Math.max(2, Math.min(cols - 3, rawE.col));
+    let er = Math.max(1, Math.min(rows - 2, rawE.row));
+    const okAt = (c: number, r: number) =>
+      !isSolidTileLocal(tileAt(c, r)) && enemySupportOk(rawE.kind, tileAt(c, r + 1));
+    const perchAt = (c: number, r: number) =>
+      !isSolidTileLocal(tileAt(c, r)) && enemyPerchOk(rawE.kind, tileAt(c, r + 1));
+
+    // If spawn cell is unsupported, blocked, or perched on a floating citrus/pow/crate block, relocate to a real floor/platform
+    if (!perchAt(ec, er)) {
+      let found = false;
+      for (let d = 0; d <= 12 && !found; d++) {
+        for (const candC of d === 0 ? [ec] : [ec + d, ec - d]) {
+          if (candC < 2 || candC > cols - 3) continue;
+          for (let candR = rows - 2; candR >= 2; candR--) {
+            if (perchAt(candC, candR)) {
+              ec = candC;
+              er = candR;
+              found = true;
+              break;
+            }
+          }
+          if (found) break;
+        }
+      }
+      if (!found) continue;
+    }
+
+    // Clamp patrolRange strictly to contiguous supported run without walls
+    let left = ec;
+    while (left > 1 && okAt(left - 1, er)) left--;
+    let right = ec;
+    while (right < cols - 2 && okAt(right + 1, er)) right++;
+    const maxSafeRange = Math.max(0, Math.min(ec - left, right - ec));
+    const clampedRange = isStationaryShooterKind(rawE.kind)
+      ? 0
+      : Math.min(rawE.patrolRange ?? 2.5, maxSafeRange);
+
+    enemies.push({
+      ...rawE,
+      col: ec,
+      row: er,
+      patrolRange: clampedRange,
+    });
+  }
+
+  // 8) Ensure moving platforms never clip solid tiles
+  const movingPlatforms = level.movingPlatforms.filter((mp) => {
+    const minC = Math.min(mp.col, mp.endCol);
+    const maxC = Math.max(mp.col, mp.endCol) + Math.ceil(mp.widthTiles) - 1;
+    const minR = Math.min(mp.row, mp.endRow);
+    const maxR = Math.max(mp.row, mp.endRow);
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        if (isSolidTileLocal(tileAt(c, r))) return false;
+      }
+    }
+    return true;
+  });
+
+  return {
+    ...level,
+    tiles,
+    rewards,
+    coins,
+    pickups,
+    tufts,
+    enemies,
+    movingPlatforms,
+  };
+}
+
 export const LEVELS: LevelDef[] = RAW_LEVELS.map((lvl, idx) => {
   const world = Math.floor(idx / 5) + 1;
   const stage = (idx % 5) + 1;
-  return {
+  return sanitizeLevel({
     ...extendAndVaryLevel(lvl, idx),
     id: idx,
     code: `${world}-${stage}`,
-  };
+  });
 });

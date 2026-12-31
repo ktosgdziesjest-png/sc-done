@@ -835,7 +835,7 @@ export class GameEngine {
         e.kind === 'ufo';
       const w = isBoss ? 68 : 36;
       const h = isBoss ? 76 : 36;
-      const runDrift = phase === 'playing' && !isBoss ? (Math.random() - 0.5) * 28 : 0;
+      const runDrift = phase === 'playing' && isFlyingEnemy && !isBoss ? (Math.random() - 0.5) * 28 : 0;
       const x = e.col * TILE_SIZE + (TILE_SIZE - w) / 2 + runDrift;
       const facing = phase === 'playing' && !isBoss && Math.random() < 0.5 ? 1 : -1;
       const y = (e.row + 1) * TILE_SIZE - h + (isFlyingEnemy ? TILE_SIZE * 2 : 0);
@@ -2422,6 +2422,86 @@ export class GameEngine {
     }
   }
 
+  private isEnemySupportTile(tile: TileType, allowLava = false, allowWater = false): boolean {
+    return (
+      isSolidTile(tile) ||
+      isOneWayTile(tile) ||
+      (allowLava && tile === 'lava') ||
+      (allowWater && tile === 'water')
+    );
+  }
+
+  /**
+   * Moves a ground-walking enemy while preventing it from walking off ledges
+   * or hovering in mid-air. Returns true if the enemy actually advanced.
+   */
+  private stepGroundWalker(
+    e: Enemy,
+    moveVx: number,
+    dt: number,
+    allowLava = false,
+    allowWater = false
+  ): boolean {
+    const prevBottom = e.y + e.h;
+    const centerTileBelow = this.getTileAtWorld(e.x + e.w * 0.5, e.y + e.h + 6);
+    const leftFootBelow = this.getTileAtWorld(e.x + 4, e.y + e.h + 6);
+    const rightFootBelow = this.getTileAtWorld(e.x + e.w - 4, e.y + e.h + 6);
+    const supported =
+      this.isEnemySupportTile(centerTileBelow, allowLava, allowWater) ||
+      this.isEnemySupportTile(leftFootBelow, allowLava, allowWater) ||
+      this.isEnemySupportTile(rightFootBelow, allowLava, allowWater);
+
+    if (!supported) {
+      // Gently fall down to the nearest floor so an enemy never walks in mid-air
+      e.vy = Math.min(540, e.vy + GRAVITY * dt);
+      e.y += e.vy * dt;
+      const landTile = this.getTileAtWorld(e.x + e.w * 0.5, e.y + e.h);
+      const tileTop = Math.floor((e.y + e.h) / TILE_SIZE) * TILE_SIZE;
+      const landedOneWay = e.vy >= 0 && isOneWayTile(landTile) && prevBottom <= tileTop + 18;
+      if (this.isEnemySupportTile(landTile, allowLava, allowWater) && (isSolidTile(landTile) || landedOneWay || allowLava || allowWater)) {
+        e.y = tileTop - e.h;
+        e.homeY = e.y;
+        e.vy = 0;
+        e.grounded = true;
+      } else {
+        e.grounded = false;
+      }
+      return false;
+    }
+
+    e.vy = 0;
+    e.grounded = true;
+    const nextX = e.x + moveVx * dt;
+    const probeX = moveVx >= 0 ? nextX + e.w + 2 : nextX - 2;
+    const hitsWall =
+      isSolidTile(this.getTileAtWorld(probeX, e.y + e.h * 0.35)) ||
+      isSolidTile(this.getTileAtWorld(probeX, e.y + e.h * 0.78));
+    const floorAhead = this.getTileAtWorld(probeX, e.y + e.h + 8);
+    const hasFloorAhead = this.isEnemySupportTile(floorAhead, allowLava, allowWater);
+
+    let moved = false;
+    if (hitsWall || !hasFloorAhead) {
+      e.vx = -e.vx;
+      e.facing = e.vx >= 0 ? 1 : -1;
+    } else {
+      e.x = nextX;
+      moved = true;
+    }
+
+    if (e.x < e.homeX - e.patrolRange) {
+      e.x = e.homeX - e.patrolRange;
+      e.vx = Math.abs(e.vx);
+      e.facing = 1;
+      moved = false;
+    } else if (e.x > e.homeX + e.patrolRange) {
+      e.x = e.homeX + e.patrolRange;
+      e.vx = -Math.abs(e.vx);
+      e.facing = -1;
+      moved = false;
+    }
+    return moved;
+  }
+
   private updateEnemies(dt: number) {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
@@ -2441,66 +2521,56 @@ export class GameEngine {
       e.timer += dt;
 
       if (e.kind === 'burbaczek') {
-        const nextX = e.x + e.vx * dt;
-        const probeX = e.vx >= 0 ? nextX + e.w + 2 : nextX - 2;
-        const hitsWall =
-          isSolidTile(this.getTileAtWorld(probeX, e.y + e.h * 0.35)) ||
-          isSolidTile(this.getTileAtWorld(probeX, e.y + e.h * 0.8));
-        if (hitsWall) {
-          e.vx = -e.vx;
-          e.facing = e.vx >= 0 ? 1 : -1;
-        } else {
-          e.x = nextX;
+        if (this.stepGroundWalker(e, e.vx, dt, false, false)) {
           e.walkDist += Math.abs(e.vx) * dt;
         }
-        if (e.x < e.homeX - e.patrolRange) {
-          e.x = e.homeX - e.patrolRange;
-          e.vx = Math.abs(e.vx);
-          e.facing = 1;
-        } else if (e.x > e.homeX + e.patrolRange) {
-          e.x = e.homeX + e.patrolRange;
-          e.vx = -Math.abs(e.vx);
-          e.facing = -1;
-        }
       } else if (e.kind === 'hopper' || e.kind === 'lavaFrog' || e.kind === 'werewolf') {
+        const allowLava = e.kind === 'lavaFrog';
         const prevBottom = e.y + e.h;
         e.vy += GRAVITY * 0.85 * dt;
         const moveVx = e.vx * (e.kind === 'werewolf' ? 0.95 : 0.65);
         const nextX = e.x + moveVx * dt;
-        const probeX = moveVx >= 0 ? nextX + e.w + 2 : nextX - 2;
-        const aheadBelow = this.getTileAtWorld(probeX, e.y + e.h + 10);
-        const aheadWalkable =
-          isSolidTile(aheadBelow) ||
-          isOneWayTile(aheadBelow) ||
-          (e.kind === 'lavaFrog' && aheadBelow === 'lava');
-        const onFloorNow =
-          isSolidTile(this.getTileAtWorld(e.x + e.w / 2, e.y + e.h + 4)) ||
-          isOneWayTile(this.getTileAtWorld(e.x + e.w / 2, e.y + e.h + 4)) ||
-          (e.kind === 'lavaFrog' && this.getTileAtWorld(e.x + e.w / 2, e.y + e.h + 4) === 'lava');
-        if (isSolidTile(this.getTileAtWorld(probeX, e.y + e.h * 0.55)) || (onFloorNow && !aheadWalkable)) {
+        const edgeX = moveVx >= 0 ? nextX + e.w + 2 : nextX - 2;
+        const probeFloorY = e.grounded ? e.y + e.h + 8 : Math.max(e.y + e.h + 8, e.homeY + e.h + 8);
+        const aheadWalkable = this.isEnemySupportTile(
+          this.getTileAtWorld(edgeX, probeFloorY),
+          allowLava,
+          false
+        );
+        const hitsWall =
+          isSolidTile(this.getTileAtWorld(edgeX, e.y + e.h * 0.35)) ||
+          isSolidTile(this.getTileAtWorld(edgeX, e.y + e.h * 0.72));
+        if (hitsWall || !aheadWalkable) {
           e.vx = -e.vx;
         } else {
           e.x = nextX;
         }
-        e.y += e.vy * dt;
-        if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
-        if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
+        if (e.x < e.homeX - e.patrolRange) {
+          e.x = e.homeX - e.patrolRange;
+          e.vx = Math.abs(e.vx);
+        } else if (e.x > e.homeX + e.patrolRange) {
+          e.x = e.homeX + e.patrolRange;
+          e.vx = -Math.abs(e.vx);
+        }
         e.facing = e.vx >= 0 ? 1 : -1;
 
+        e.y += e.vy * dt;
+        e.grounded = false;
         const floorTile = this.getTileAtWorld(e.x + e.w / 2, e.y + e.h);
         const tileTop = Math.floor((e.y + e.h) / TILE_SIZE) * TILE_SIZE;
         const landedOneWay = e.vy >= 0 && isOneWayTile(floorTile) && prevBottom <= tileTop + 18;
         if (
           isSolidTile(floorTile) ||
           landedOneWay ||
-          (e.kind === 'lavaFrog' && floorTile === 'lava' && e.y + e.h >= e.homeY + e.h)
+          (allowLava && floorTile === 'lava' && e.y + e.h >= e.homeY + e.h)
         ) {
-          e.y = e.kind === 'lavaFrog' && floorTile === 'lava'
-            ? e.homeY
-            : tileTop - e.h;
+          e.y = allowLava && floorTile === 'lava' ? e.homeY : tileTop - e.h;
+          e.homeY = e.y;
           e.vy = 0;
+          e.grounded = true;
           if (e.timer > (e.kind === 'werewolf' ? 1.05 : 1.35)) {
             e.vy = e.kind === 'lavaFrog' ? -430 : e.kind === 'werewolf' ? -410 : -360;
+            e.grounded = false;
             e.timer = 0;
           }
         }
@@ -2511,65 +2581,56 @@ export class GameEngine {
         const jumpVy = e.kind === 'alienBlob' ? -430 : e.kind === 'yeti' ? -395 : -350;
         const jumpEvery = e.kind === 'alienBlob' ? 1.1 : e.kind === 'yeti' ? 1.3 : 1.55;
         e.vy = Math.min(540, e.vy + 1150 * dt);
-        const nextX = e.x + e.vx * speedMult * dt;
-        const wallX = e.vx >= 0 ? nextX + e.w + 2 : nextX - 2;
-        const aheadBelow = this.getTileAtWorld(wallX, e.y + e.h + 10);
-        const aheadWalkable = isSolidTile(aheadBelow) || isOneWayTile(aheadBelow);
-        const hereBelow = this.getTileAtWorld(e.x + e.w / 2, e.y + e.h + 4);
-        const onFloorNow = isSolidTile(hereBelow) || isOneWayTile(hereBelow);
-        if (isSolidTile(this.getTileAtWorld(wallX, e.y + e.h * 0.5)) || (onFloorNow && !aheadWalkable)) {
+        const moveVx = e.vx * speedMult;
+        const nextX = e.x + moveVx * dt;
+        const edgeX = moveVx >= 0 ? nextX + e.w + 2 : nextX - 2;
+        const probeFloorY = e.grounded ? e.y + e.h + 8 : Math.max(e.y + e.h + 8, e.homeY + e.h + 8);
+        const aheadWalkable = this.isEnemySupportTile(
+          this.getTileAtWorld(edgeX, probeFloorY),
+          false,
+          false
+        );
+        const hitsWall =
+          isSolidTile(this.getTileAtWorld(edgeX, e.y + e.h * 0.35)) ||
+          isSolidTile(this.getTileAtWorld(edgeX, e.y + e.h * 0.72));
+        if (hitsWall || !aheadWalkable) {
           e.vx = -e.vx;
         } else {
           e.x = nextX;
         }
-        e.y += e.vy * dt;
-        if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
-        if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
+        if (e.x < e.homeX - e.patrolRange) {
+          e.x = e.homeX - e.patrolRange;
+          e.vx = Math.abs(e.vx);
+        } else if (e.x > e.homeX + e.patrolRange) {
+          e.x = e.homeX + e.patrolRange;
+          e.vx = -Math.abs(e.vx);
+        }
         e.facing = e.vx >= 0 ? 1 : -1;
+
+        e.y += e.vy * dt;
+        e.grounded = false;
         const floorTile = this.getTileAtWorld(e.x + e.w / 2, e.y + e.h);
         const tileTop = Math.floor((e.y + e.h) / TILE_SIZE) * TILE_SIZE;
         const landedOneWay = e.vy >= 0 && isOneWayTile(floorTile) && prevBottom <= tileTop + 18;
         if (isSolidTile(floorTile) || landedOneWay) {
           e.y = tileTop - e.h;
+          e.homeY = e.y;
           e.vy = 0;
+          e.grounded = true;
           if (e.timer > jumpEvery) {
             e.vy = jumpVy;
+            e.grounded = false;
             e.timer = 0;
           }
         }
       } else if (e.kind === 'iceSlime' || e.kind === 'crab') {
         // Sliding / scuttling ground patrollers
         const mult = e.kind === 'iceSlime' ? 1.25 : 1.05;
-        const nextX = e.x + e.vx * mult * dt;
-        const wallX = e.vx >= 0 ? nextX + e.w + 2 : nextX - 2;
-        const floorAhead = this.getTileAtWorld(
-          e.vx >= 0 ? nextX + e.w + 4 : nextX - 4,
-          e.y + e.h + 8
-        );
-        if (
-          isSolidTile(this.getTileAtWorld(wallX, e.y + e.h * 0.5)) ||
-          (!isSolidTile(floorAhead) && !isOneWayTile(floorAhead))
-        ) {
-          e.vx = -e.vx;
-        } else {
-          e.x = nextX;
-        }
-        if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
-        if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
-        e.facing = e.vx >= 0 ? 1 : -1;
+        this.stepGroundWalker(e, e.vx * mult, dt, false, e.kind === 'crab');
       } else if (e.kind === 'robot') {
-        // Steampunk robot with telegraph windup dash
+        // Steampunk robot with telegraph windup dash (stays strictly on platforms)
         if (e.state === 'patrol') {
-          const nextX = e.x + e.vx * 0.72 * dt;
-          const wallX = e.vx >= 0 ? nextX + e.w + 2 : nextX - 2;
-          if (isSolidTile(this.getTileAtWorld(wallX, e.y + e.h * 0.5))) {
-            e.vx = -e.vx;
-          } else {
-            e.x = nextX;
-          }
-          if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
-          if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
-          e.facing = e.vx >= 0 ? 1 : -1;
+          this.stepGroundWalker(e, e.vx * 0.72, dt, false, false);
           if (e.timer > 1.9) {
             e.state = 'windup';
             e.timer = 0;
@@ -2579,20 +2640,12 @@ export class GameEngine {
           e.timer = 0;
           e.vx = e.facing * 240;
         } else if (e.state === 'attack') {
-          const nextX = e.x + e.vx * dt;
-          const wallX = e.vx >= 0 ? nextX + e.w + 2 : nextX - 2;
-          if (
-            isSolidTile(this.getTileAtWorld(wallX, e.y + e.h * 0.5)) ||
-            e.timer > 0.4 ||
-            e.x < e.homeX - e.patrolRange ||
-            e.x > e.homeX + e.patrolRange
-          ) {
+          const moved = this.stepGroundWalker(e, e.vx, dt, false, false);
+          if (!moved || e.timer > 0.4) {
             e.x = Math.max(e.homeX - e.patrolRange, Math.min(e.homeX + e.patrolRange, e.x));
             e.vx = e.facing * 62;
             e.state = 'patrol';
             e.timer = 0;
-          } else {
-            e.x = nextX;
           }
         }
       } else if (
@@ -2720,10 +2773,7 @@ export class GameEngine {
         }
       } else if (e.kind === 'hauntedDoll') {
         if (e.state === 'patrol') {
-          e.x += e.vx * 0.55 * dt;
-          if (e.x < e.homeX - e.patrolRange) e.vx = Math.abs(e.vx);
-          if (e.x > e.homeX + e.patrolRange) e.vx = -Math.abs(e.vx);
-          e.facing = e.vx >= 0 ? 1 : -1;
+          this.stepGroundWalker(e, e.vx * 0.55, dt, false, false);
           if (e.timer > 1.8) {
             e.state = 'windup';
             e.timer = 0;
@@ -2733,8 +2783,8 @@ export class GameEngine {
           e.timer = 0;
           e.vx = e.facing * 230;
         } else if (e.state === 'attack') {
-          e.x += e.vx * dt;
-          if (e.timer > 0.38 || e.x < e.homeX - e.patrolRange || e.x > e.homeX + e.patrolRange) {
+          const moved = this.stepGroundWalker(e, e.vx, dt, false, false);
+          if (!moved || e.timer > 0.38) {
             e.x = Math.max(e.homeX - e.patrolRange, Math.min(e.homeX + e.patrolRange, e.x));
             e.vx = e.facing * 62;
             e.state = 'patrol';

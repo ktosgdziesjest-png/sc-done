@@ -636,5 +636,129 @@ test('Bluetooth UI strings exist in both Polish and English', () => {
   assert.ok(UI_TEXT.en.bt.connectedGuest('Phone').includes('Phone'));
 });
 
+test('all 50 levels have unobstructed blocks, safe enemy patrol bounds, and diverse layouts', () => {
+  const flyers = new Set([
+    'swooper',
+    'ghost',
+    'crow',
+    'facelessShadow',
+    'snowOwl',
+    'jellyfish',
+    'gearDrone',
+    'sporeBat',
+    'prismWisp',
+    'ufo',
+    'boss',
+  ]);
+  const isSupport = (k: string, t: string) =>
+    isSolidTile(t as Parameters<typeof isSolidTile>[0]) ||
+    isOneWayTile(t as Parameters<typeof isOneWayTile>[0]) ||
+    (k === 'lavaFrog' && t === 'lava') ||
+    (k === 'crab' && t === 'water');
+  const blocksHeadroom = (t: string) => t !== 'empty' && t !== 'lava' && t !== 'water' && t !== 'spike';
+
+  const signatures = new Set<string>();
+  const seenBossIds = new Set<string>();
+
+  for (const lvl of LEVELS) {
+    const tile = (c: number, r: number) =>
+      c >= 0 && c < lvl.cols && r >= 0 && r < lvl.rows ? lvl.tiles[r][c] : 'empty';
+
+    // Fingerprint first 68 columns of terrain/blocks/crates to verify genuine level diversity
+    const sig = lvl.tiles
+      .slice(2, 14)
+      .map((row) =>
+        row
+          .slice(0, 68)
+          .map((t) =>
+            t === 'empty'
+              ? '.'
+              : t === 'platform'
+              ? '='
+              : t === 'crate'
+              ? 'C'
+              : t === 'citrusBlock' || t === 'pow' || t === 'brick'
+              ? 'B'
+              : t === 'lava' || t === 'water'
+              ? '~'
+              : '#'
+          )
+          .join('')
+      )
+      .join('|');
+    signatures.add(sig);
+
+    if (lvl.hasBoss && lvl.bossId) seenBossIds.add(lvl.bossId);
+
+    // Zero blocked citrusBlock / pow / floating 1-gap crates
+    for (let r = 0; r < lvl.rows; r++) {
+      for (let c = 0; c < lvl.cols; c++) {
+        const t = lvl.tiles[r][c];
+        if (t === 'citrusBlock' || t === 'pow') {
+          assert.equal(
+            blocksHeadroom(tile(c, r + 1)),
+            false,
+            `${lvl.code} ${t} blocked directly below at (${c},${r}) by ${tile(c, r + 1)}`
+          );
+          assert.equal(
+            blocksHeadroom(tile(c, r + 2)),
+            false,
+            `${lvl.code} ${t} lacks 2-tile headroom at (${c},${r}) (r+2=${tile(c, r + 2)})`
+          );
+        }
+        if (t === 'crate' && r + 2 < lvl.rows) {
+          assert.equal(
+            tile(c, r + 1) === 'empty' && isSolidTile(tile(c, r + 2)),
+            false,
+            `${lvl.code} crate floats 1 tile above ground at (${c},${r})`
+          );
+        }
+      }
+    }
+
+    // Zero boss bricks capped directly by a platform
+    if (lvl.hasBoss && lvl.bossArenaStartCol !== undefined) {
+      const arenaStart: number = lvl.bossArenaStartCol;
+      for (let r = 1; r < lvl.rows; r++) {
+        for (let c: number = arenaStart; c < lvl.cols; c++) {
+          if (lvl.tiles[r][c] === 'brick') {
+            assert.equal(
+              isOneWayTile(tile(c, r - 1)),
+              false,
+              `${lvl.code} boss brick capped by platform at (${c},${r})`
+            );
+          }
+        }
+      }
+    }
+
+    // Zero ground enemy patrol overhangs
+    for (const e of lvl.enemies) {
+      if (flyers.has(e.kind)) continue;
+      const range = Math.floor(e.patrolRange ?? 0);
+      for (let dc = -range; dc <= range; dc++) {
+        const cc = e.col + dc;
+        assert.equal(
+          isSolidTile(tile(cc, e.row)),
+          false,
+          `${lvl.code} ${e.kind} patrol hits solid wall at (${cc},${e.row})`
+        );
+        assert.equal(
+          isSupport(e.kind, tile(cc, e.row + 1)),
+          true,
+          `${lvl.code} ${e.kind} patrol overhangs unsupported tile at (${cc},${e.row + 1})=${tile(cc, e.row + 1)}`
+        );
+      }
+    }
+  }
+
+  assert.ok(
+    signatures.size >= 40,
+    `Expected >= 40 unique level layouts out of 50, got ${signatures.size}`
+  );
+  assert.equal(seenBossIds.size, Object.keys(BOSS_DEFS).length, 'All 10 bosses should appear across levels');
+});
+
+
 
 
