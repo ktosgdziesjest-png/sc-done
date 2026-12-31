@@ -454,6 +454,7 @@ export class BluetoothMultiplayerService {
   private peerName = '';
   private nativeListeners: PluginListenerHandle[] = [];
   private nativeReady = false;
+  private nativeListenersPromise: Promise<void> | null = null;
   private lineBuffer = createLineBuffer((line) => {
     const packet = decodeBtPacket(line);
     if (packet) {
@@ -467,6 +468,8 @@ export class BluetoothMultiplayerService {
   private webEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
   private webDecoder = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
   private sendingQueue: Promise<void> = Promise.resolve();
+  private webStateInFlight = false;
+  private pendingNativeState = 0;
 
   constructor(callbacks: BtCallbacks) {
     this.callbacks = callbacks;
@@ -491,27 +494,56 @@ export class BluetoothMultiplayerService {
     this.callbacks.onStatus(status, role, peerName, error);
   }
 
-  private async ensureNativeListeners() {
+  private async ensureNativeListeners(): Promise<void> {
     if (this.nativeReady || !isNativeBluetoothAvailable()) return;
-    this.nativeReady = true;
-    const h1 = await NativeBt.addListener('connected', (info) => {
-      this.lineBuffer.reset();
-      this.setStatus('connected', info.role, info.name || info.address || 'Bluetooth');
-    });
-    const h2 = await NativeBt.addListener('disconnected', (info) => {
-      this.lineBuffer.reset();
-      this.setStatus('idle', null, '');
-      this.callbacks.onDisconnect(info?.reason);
-    });
-    const h3 = await NativeBt.addListener('message', (info) => {
-      if (info?.data) {
-        this.lineBuffer.push(info.data);
+    if (this.nativeListenersPromise) return this.nativeListenersPromise;
+
+    this.nativeListenersPromise = (async () => {
+      const added: PluginListenerHandle[] = [];
+      try {
+        added.push(
+          await NativeBt.addListener('connected', (info) => {
+            this.lineBuffer.reset();
+            this.setStatus('connected', info.role, info.name || info.address || 'Bluetooth');
+          })
+        );
+        added.push(
+          await NativeBt.addListener('disconnected', (info) => {
+            this.lineBuffer.reset();
+            this.setStatus('idle', null, '');
+            this.callbacks.onDisconnect(info?.reason);
+          })
+        );
+        added.push(
+          await NativeBt.addListener('message', (info) => {
+            if (info?.data) {
+              this.lineBuffer.push(info.data);
+            }
+          })
+        );
+        added.push(
+          await NativeBt.addListener('error', (info) => {
+            this.setStatus('error', null, '', info?.message || 'Bluetooth error');
+          })
+        );
+        this.nativeListeners.push(...added);
+        this.nativeReady = true;
+      } catch (err) {
+        for (const h of added) {
+          try {
+            await h.remove();
+          } catch {
+            // ignore cleanup errors
+          }
+        }
+        this.nativeReady = false;
+        throw err;
+      } finally {
+        this.nativeListenersPromise = null;
       }
-    });
-    const h4 = await NativeBt.addListener('error', (info) => {
-      this.setStatus('error', null, '', info?.message || 'Bluetooth error');
-    });
-    this.nativeListeners.push(h1, h2, h3, h4);
+    })();
+
+    return this.nativeListenersPromise;
   }
 
   async checkNativeAvailability(): Promise<{
@@ -582,8 +614,16 @@ export class BluetoothMultiplayerService {
         return false;
       }
       this.lineBuffer.reset();
-      this.setStatus('hosting', 'host', '');
-      await NativeBt.startHost();
+      const res = await NativeBt.startHost();
+      if (!res?.started) {
+        if (this.status !== 'error') {
+          this.setStatus('error', null, '', 'host_failed');
+        }
+        return false;
+      }
+      if (this.status !== 'connected') {
+        this.setStatus('hosting', 'host', '');
+      }
       return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'host_failed';
@@ -613,7 +653,10 @@ export class BluetoothMultiplayerService {
       this.setStatus('connecting', 'guest', device.name || device.address);
       const res = await NativeBt.connect({ address: device.address });
       if (res.connected) {
-        this.setStatus('connected', 'guest', res.name || device.name || device.address);
+        // Avoid double-triggering setStatus if native 'connected' event already fired first
+        if (this.status !== 'connected') {
+          this.setStatus('connected', 'guest', res.name || device.name || device.address);
+        }
         return true;
       }
       this.setStatus('error', null, '', 'connect_failed');
@@ -656,7 +699,7 @@ export class BluetoothMultiplayerService {
       rxChar.addEventListener('characteristicvaluechanged', () => {
         const val = rxChar.value;
         if (!val || !this.webDecoder) return;
-        const text = this.webDecoder.decode(val.buffer);
+        const text = this.webDecoder.decode(val, { stream: true });
         this.lineBuffer.push(text);
       });
       this.webDevice = device;
@@ -678,16 +721,28 @@ export class BluetoothMultiplayerService {
 
   send(packet: BtPacket): void {
     if (this.status !== 'connected') return;
-    const encoded = encodeBtPacket(packet);
+    const isState = packet.t === 'state';
 
     if (isNativeBluetoothAvailable()) {
-      void NativeBt.send({ data: encoded }).catch(() => {
-        // Disconnect event will handle broken pipes
-      });
+      // Backpressure guard: skip stale world snapshots if >2 native sends are already queued
+      if (isState && this.pendingNativeState >= 2) return;
+      if (isState) this.pendingNativeState += 1;
+      const encoded = encodeBtPacket(packet);
+      void NativeBt.send({ data: encoded })
+        .catch(() => {
+          // Disconnect event will handle broken pipes
+        })
+        .finally(() => {
+          if (isState && this.pendingNativeState > 0) this.pendingNativeState -= 1;
+        });
       return;
     }
 
     if (this.webTxChar && this.webEncoder) {
+      // Drop stale state snapshots while a previous BLE state chunked write is still transmitting
+      if (isState && this.webStateInFlight) return;
+      if (isState) this.webStateInFlight = true;
+      const encoded = encodeBtPacket(packet);
       const bytes = this.webEncoder.encode(encoded);
       const chunkSize = 180;
       this.sendingQueue = this.sendingQueue
@@ -704,6 +759,9 @@ export class BluetoothMultiplayerService {
         })
         .catch(() => {
           // Ignore transient BLE write errors; disconnect handler handles link loss
+        })
+        .finally(() => {
+          if (isState) this.webStateInFlight = false;
         });
     }
   }
@@ -737,6 +795,13 @@ export class BluetoothMultiplayerService {
   }
 
   async destroy(): Promise<void> {
+    if (this.nativeListenersPromise) {
+      try {
+        await this.nativeListenersPromise;
+      } catch {
+        // ignore failed registration during teardown
+      }
+    }
     await this.disconnect(false);
     for (const h of this.nativeListeners) {
       try {

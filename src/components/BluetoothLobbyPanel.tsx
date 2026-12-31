@@ -132,8 +132,8 @@ export function BluetoothLobbyPanel({
         </div>
       )}
 
-      {/* Error feedback */}
-      {status === 'error' && errorCode && (
+      {/* Error or disconnect feedback */}
+      {!isConnected && !isHosting && !isConnecting && errorCode && (
         <div className="rounded-xl bg-[#3B1914]/90 border border-[#FF856E]/60 px-2.5 py-1.5 text-[11px] font-medium text-[#FFD2C9] leading-snug">
           {mapErrorText(lang, errorCode)}
         </div>

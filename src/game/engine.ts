@@ -190,6 +190,12 @@ export class GameEngine {
   };
   private tileChanges = new Map<string, BtTileChange>();
   private btPrevToast = '';
+  private btSnapTick = 0;
+  private btTileVer = 0;
+  private btSentTileVer = -1;
+  private btLastTuftCount = -1;
+  private btLastRewardCount = -1;
+  private btHudAccum = 0;
 
   constructor(canvas: HTMLCanvasElement, onHudUpdate: (snapshot: HudSnapshot) => void) {
     this.canvas = canvas;
@@ -641,6 +647,8 @@ export class GameEngine {
       if (Object.hasOwn(SKINS, pkt.skinP2)) this.skinP2 = pkt.skinP2;
       if (this.phase === 'title') {
         this.loadLevel(safeIdx, 'title');
+        // Re-echo P2 skin in case host missed initial connect race
+        this.btSend?.({ t: 'skin', playerId: 2, skin: this.skinP2 });
       }
       return {
         lobby: {
@@ -750,6 +758,12 @@ export class GameEngine {
     this.tileChanges.clear();
     this.btStateAccum = 0;
     this.btPrevToast = '';
+    this.btSnapTick = 0;
+    this.btTileVer = 0;
+    this.btSentTileVer = -1;
+    this.btLastTuftCount = -1;
+    this.btLastRewardCount = -1;
+    this.btHudAccum = 0;
 
     for (const p of this.particles) p.active = false;
     for (const t of this.floatingTexts) t.active = false;
@@ -1155,6 +1169,7 @@ export class GameEngine {
     this.level.tiles[row][col] = tile;
     if (this.btRole === 'host') {
       this.tileChanges.set(`${col},${row}`, { c: col, r: row, t: tile });
+      this.btTileVer += 1;
     }
   }
 
@@ -1250,14 +1265,37 @@ export class GameEngine {
       vy: Math.round(plat.vy),
     }));
 
-    const tp: number[] = [];
+    this.btSnapTick += 1;
+    const sendFullSync = this.btSnapTick % 40 === 1;
+
+    let tp: number[] = [];
+    let currentTuftCount = 0;
     for (let i = 0; i < this.tufts.length; i++) {
-      if (this.tufts[i].plucked) tp.push(i);
+      if (this.tufts[i].plucked) currentTuftCount += 1;
+    }
+    if (sendFullSync || currentTuftCount !== this.btLastTuftCount) {
+      this.btLastTuftCount = currentTuftCount;
+      for (let i = 0; i < this.tufts.length; i++) {
+        if (this.tufts[i].plucked) tp.push(i);
+      }
     }
 
-    const ru: string[] = [];
-    for (const [k, v] of this.rewards.entries()) {
-      if (v.used) ru.push(k);
+    let ru: string[] = [];
+    let currentRewardCount = 0;
+    for (const v of this.rewards.values()) {
+      if (v.used) currentRewardCount += 1;
+    }
+    if (sendFullSync || currentRewardCount !== this.btLastRewardCount) {
+      this.btLastRewardCount = currentRewardCount;
+      for (const [k, v] of this.rewards.entries()) {
+        if (v.used) ru.push(k);
+      }
+    }
+
+    let tc: BtTileChange[] = [];
+    if (sendFullSync || this.btTileVer !== this.btSentTileVer) {
+      this.btSentTileVer = this.btTileVer;
+      tc = Array.from(this.tileChanges.values());
     }
 
     return {
@@ -1279,7 +1317,7 @@ export class GameEngine {
       pl,
       tp,
       ru,
-      tc: Array.from(this.tileChanges.values()),
+      tc,
     };
   }
 
@@ -1320,8 +1358,8 @@ export class GameEngine {
     this.newlyUnlockedSkin = snap.ns;
     if (snap.bs > this.bestScore) this.bestScore = snap.bs;
 
-    // Tile changes
-    if (Array.isArray(snap.tc)) {
+    // Tile changes (only applied when host sends changed/keyframe array)
+    if (Array.isArray(snap.tc) && snap.tc.length > 0) {
       for (const tc of snap.tc) {
         if (this.level.tiles[tc.r] && this.level.tiles[tc.r][tc.c] !== tc.t) {
           this.level.tiles[tc.r][tc.c] = tc.t;
@@ -1329,32 +1367,42 @@ export class GameEngine {
       }
     }
 
-    // Plucked tufts
-    if (Array.isArray(snap.tp)) {
+    // Plucked tufts (non-empty updates keep delta packets tiny)
+    if (Array.isArray(snap.tp) && snap.tp.length > 0) {
       const pluckedSet = new Set(snap.tp);
       for (let i = 0; i < this.tufts.length; i++) {
-        this.tufts[i].plucked = pluckedSet.has(i);
+        if (pluckedSet.has(i)) this.tufts[i].plucked = true;
       }
     }
 
     // Used rewards
-    if (Array.isArray(snap.ru)) {
+    if (Array.isArray(snap.ru) && snap.ru.length > 0) {
       for (const key of snap.ru) {
         const reward = this.rewards.get(key);
         if (reward) reward.used = true;
       }
     }
 
-    // Players
+    // Players (smooth small deltas, snap teleports > 72px)
     for (const sp of snap.p) {
       let existing = this.players.find((pl) => pl.id === sp.id);
       if (!existing) {
         existing = this.makePlayer(sp.id, sp.skin, this.level.spawnP1);
+        existing.x = sp.x;
+        existing.y = sp.y;
         this.players.push(existing);
+      } else {
+        const dx = sp.x - existing.x;
+        const dy = sp.y - existing.y;
+        if (Math.abs(dx) > 72 || Math.abs(dy) > 72) {
+          existing.x = sp.x;
+          existing.y = sp.y;
+        } else {
+          existing.x += dx * 0.65;
+          existing.y += dy * 0.65;
+        }
       }
       existing.skin = sp.skin;
-      existing.x = sp.x;
-      existing.y = sp.y;
       existing.vx = sp.vx;
       existing.vy = sp.vy;
       existing.facing = sp.f;
@@ -1461,7 +1509,9 @@ export class GameEngine {
       }
     }
 
-    this.emitHud();
+    if (prevPhase !== snap.ph) {
+      this.emitHud(true);
+    }
   }
 
   private update(dt: number) {
@@ -1497,7 +1547,7 @@ export class GameEngine {
       return;
     }
 
-    // Guest mode: render host-authoritative snapshots and stream local input to host
+    // Guest mode: render host-authoritative snapshots with smooth 60fps extrapolation & stream local input
     if (this.btRole === 'guest') {
       const inp = this.readLocalGuestInput();
       if (inp.jp) this.btLatchedJump = true;
@@ -1522,7 +1572,36 @@ export class GameEngine {
         this.btLatchedJump = false;
         this.btLatchedAction = false;
       }
+      // Lightweight dead-reckoning between 20Hz host snapshots so motion looks buttery smooth
+      for (const p of this.players) {
+        if (p.alive) {
+          p.x += p.vx * dt * 0.85;
+          p.y += p.vy * dt * 0.85;
+          if (Math.abs(p.vx) > 8 && p.grounded) p.walkDist += Math.abs(p.vx) * dt;
+        }
+      }
+      for (const en of this.enemies) {
+        if (en.state !== 'ko') {
+          en.x += en.vx * dt * 0.85;
+          en.y += en.vy * dt * 0.85;
+          en.walkDist += Math.abs(en.vx) * dt;
+        }
+      }
+      for (const pr of this.projectiles) {
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.spin += dt * 8;
+      }
+      for (const pl of this.platforms) {
+        pl.x += pl.vx * dt;
+        pl.y += pl.vy * dt;
+      }
       this.updateCamera(dt);
+      this.btHudAccum += dt;
+      if (this.btHudAccum >= 0.1) {
+        this.btHudAccum = 0;
+        this.emitHud();
+      }
       return;
     }
 

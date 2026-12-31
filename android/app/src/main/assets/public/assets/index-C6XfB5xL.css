@@ -1016,6 +1016,10 @@
     border-color: #2c1a12;
   }
 
+  .border-\[\#2C1A12\]\/20 {
+    border-color: oklab(23.9137% .0230661 .0228346 / .2);
+  }
+
   .border-\[\#2C1A12\]\/60 {
     border-color: oklab(23.9137% .0230661 .0228346 / .6);
   }
@@ -1032,8 +1036,8 @@
     border-color: oklab(75.3876% -.0524324 -.12312 / .6);
   }
 
-  .border-\[\#72EFDD\]\/50 {
-    border-color: oklab(87.5751% -.115046 -.00584215 / .5);
+  .border-\[\#72EFDD\]\/60 {
+    border-color: oklab(87.5751% -.115046 -.00584215 / .6);
   }
 
   .border-\[\#80ED99\]\/60 {
@@ -1184,6 +1188,10 @@
 
   .bg-\[\#E0648B\] {
     background-color: #e0648b;
+  }
+
+  .bg-\[\#EADBA8\] {
+    background-color: #eadba8;
   }
 
   .bg-\[\#F2E4B3\] {
@@ -1489,6 +1497,10 @@
     color: #2c1a12;
   }
 
+  .text-\[\#2C1A12\]\/75 {
+    color: oklab(23.9137% .0230661 .0228346 / .75);
+  }
+
   .text-\[\#2F7A4D\] {
     color: #2f7a4d;
   }
@@ -1529,12 +1541,12 @@
     color: #10263d;
   }
 
-  .text-\[\#B8F7C8\] {
-    color: #b8f7c8;
+  .text-\[\#A4C639\] {
+    color: #a4c639;
   }
 
-  .text-\[\#B8FFF5\] {
-    color: #b8fff5;
+  .text-\[\#B8F7C8\] {
+    color: #b8f7c8;
   }
 
   .text-\[\#B83227\] {
@@ -1615,6 +1627,10 @@
 
   .text-\[\#FFFDF5\] {
     color: #fffdf5;
+  }
+
+  .text-white {
+    color: var(--color-white);
   }
 
   .text-white\/75 {
@@ -1913,6 +1929,10 @@
 
     .hover\:bg-\[\#F5E7B8\]:hover {
       background-color: #f5e7b8;
+    }
+
+    .hover\:bg-\[\#F5E8BF\]:hover {
+      background-color: #f5e8bf;
     }
 
     .hover\:bg-\[\#FF9C38\]:hover {
@@ -2276,6 +2296,10 @@
       height: calc(var(--spacing) * 7);
     }
 
+    .\[\@media\(max-height\:520px\)\]\:h-8 {
+      height: calc(var(--spacing) * 8);
+    }
+
     .\[\@media\(max-height\:520px\)\]\:h-9 {
       height: calc(var(--spacing) * 9);
     }
@@ -2290,6 +2314,10 @@
 
     .\[\@media\(max-height\:520px\)\]\:w-7 {
       width: calc(var(--spacing) * 7);
+    }
+
+    .\[\@media\(max-height\:520px\)\]\:w-8 {
+      width: calc(var(--spacing) * 8);
     }
 
     .\[\@media\(max-height\:520px\)\]\:w-9 {

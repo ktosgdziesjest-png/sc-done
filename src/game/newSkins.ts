@@ -20,6 +20,30 @@ function roundRect(
   ctx.closePath();
 }
 
+const SKIN_GRAD_CACHE = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
+
+function getSkinGrad(
+  ctx: CanvasRenderingContext2D,
+  key: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  stops: Array<[number, string]>
+): CanvasGradient {
+  let map = SKIN_GRAD_CACHE.get(ctx);
+  if (!map) {
+    map = new Map();
+    SKIN_GRAD_CACHE.set(ctx, map);
+  }
+  const existing = map.get(key);
+  if (existing) return existing;
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+  map.set(key, g);
+  return g;
+}
+
 export function drawNewSkinBack(
   ctx: CanvasRenderingContext2D,
   skinId: SkinId,
@@ -274,22 +298,26 @@ export function drawNewSkinBack(
   } else if (skinId === 'wizard') {
     // Wide starry royal indigo cloak + floating golden star wand tip!
     const flutter = Math.sin(time * 5.5) * 3;
-    const cloakGrad = ctx.createLinearGradient(-28, -28 - bob, -6, -4 - bob);
-    cloakGrad.addColorStop(0, '#6F49C9');
-    cloakGrad.addColorStop(1, '#2D1963');
+    const cloakGrad = getSkinGrad(ctx, 'wiz-cloak', -28, -28, -6, -4, [
+      [0, '#6F49C9'],
+      [1, '#2D1963'],
+    ]);
+    ctx.save();
+    ctx.translate(0, -bob);
     ctx.fillStyle = cloakGrad;
     ctx.beginPath();
-    ctx.moveTo(-4, -24 - bob);
-    ctx.quadraticCurveTo(-24, -20 - bob, -32, -5 - bob + flutter);
-    ctx.lineTo(-14, -8 - bob);
+    ctx.moveTo(-4, -24);
+    ctx.quadraticCurveTo(-24, -20, -32, -5 + flutter);
+    ctx.lineTo(-14, -8);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFE066';
     ctx.beginPath();
-    ctx.arc(-21, -12 - bob + flutter * 0.5, 2, 0, Math.PI * 2);
-    ctx.arc(-15, -17 - bob, 1.4, 0, Math.PI * 2);
+    ctx.arc(-21, -12 + flutter * 0.5, 2, 0, Math.PI * 2);
+    ctx.arc(-15, -17, 1.4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   } else if (skinId === 'astronaut') {
     // Chunky moon-suit jetpack with antenna & glowing cyan thruster puff!
     ctx.fillStyle = '#EEF3F9';
@@ -352,18 +380,22 @@ export function drawNewSkinAccessory(
     ctx.fill();
     ctx.stroke();
     // Iridescent golden-rainbow spiral horn
-    const hornGrad = ctx.createLinearGradient(12, -37 - bob, 19, -59 - bob);
-    hornGrad.addColorStop(0, '#FFF3B0');
-    hornGrad.addColorStop(0.5, '#FFD166');
-    hornGrad.addColorStop(1, '#FF8CE0');
+    const hornGrad = getSkinGrad(ctx, 'uni-horn', 12, -37, 19, -59, [
+      [0, '#FFF3B0'],
+      [0.5, '#FFD166'],
+      [1, '#FF8CE0'],
+    ]);
+    ctx.save();
+    ctx.translate(0, -bob);
     ctx.fillStyle = hornGrad;
     ctx.beginPath();
-    ctx.moveTo(9.5, -37 - bob);
-    ctx.lineTo(19, -59 - bob);
-    ctx.lineTo(17, -36 - bob);
+    ctx.moveTo(9.5, -37);
+    ctx.lineTo(19, -59);
+    ctx.lineTo(17, -36);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
     ctx.strokeStyle = '#C97B2E';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -505,22 +537,26 @@ export function drawNewSkinAccessory(
     ctx.stroke();
 
     // Tall crooked starry indigo wizard hat
-    const hatGrad = ctx.createLinearGradient(0, -63 - bob, 18, -36 - bob);
-    hatGrad.addColorStop(0, '#8A63E8');
-    hatGrad.addColorStop(1, '#2D1963');
+    const hatGrad = getSkinGrad(ctx, 'wiz-hat', 0, -63, 18, -36, [
+      [0, '#8A63E8'],
+      [1, '#2D1963'],
+    ]);
+    ctx.save();
+    ctx.translate(0, -bob);
     ctx.fillStyle = hatGrad;
     ctx.beginPath();
-    ctx.ellipse(9, -36.5 - bob, 17.5, 4.6, -0.06, 0, Math.PI * 2);
+    ctx.ellipse(9, -36.5, 17.5, 4.6, -0.06, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(-1, -37.5 - bob);
-    ctx.quadraticCurveTo(5, -56 - bob, 18.5, -63 - bob);
-    ctx.quadraticCurveTo(16, -50 - bob, 16, -37.5 - bob);
+    ctx.moveTo(-1, -37.5);
+    ctx.quadraticCurveTo(5, -56, 18.5, -63);
+    ctx.quadraticCurveTo(16, -50, 16, -37.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
     // Hat band + golden stars & crescent
     ctx.fillStyle = '#FFE066';

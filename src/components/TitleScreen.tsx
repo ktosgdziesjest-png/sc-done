@@ -14,6 +14,7 @@ import { BluetoothLobbyPanel } from './BluetoothLobbyPanel';
 import { CapybaraFullPreview } from './CapybaraFullPreview';
 import { TitleEmblem } from './Icons';
 import { LanguageToggle } from './LanguageToggle';
+import { PWAInstallButton } from './PWAInstallButton';
 import { TitleBackdropFallback } from './AtlasMaps';
 import { WORLD_BASE_THEME, WORLD_MAP_BY_ID, WorldMap } from './WorldMap';
 
@@ -425,6 +426,7 @@ export function TitleScreen({
           </button>
 
           <LanguageToggle lang={lang} onChange={onLanguageChange} variant="floating" />
+          <PWAInstallButton lang={lang} />
         </div>
 
         <div className="flex items-center gap-2">

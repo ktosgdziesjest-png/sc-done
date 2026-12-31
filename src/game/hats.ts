@@ -20,6 +20,30 @@ function roundRect(
   ctx.closePath();
 }
 
+const HAT_GRAD_CACHE = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
+
+function getHatGrad(
+  ctx: CanvasRenderingContext2D,
+  key: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  stops: Array<[number, string]>
+): CanvasGradient {
+  let map = HAT_GRAD_CACHE.get(ctx);
+  if (!map) {
+    map = new Map();
+    HAT_GRAD_CACHE.set(ctx, map);
+  }
+  const existing = map.get(key);
+  if (existing) return existing;
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+  map.set(key, g);
+  return g;
+}
+
 /**
  * Draws one of 6 funny comic hats centered at bottom edge (x, y).
  * Used both as a floating brick-drop pickup and perched atop the avatar's head.
@@ -42,10 +66,11 @@ export function drawFunnyHat(
 
   if (hatId === 'party') {
     // Striped cone party hat + fluffy yellow pom-pom
-    const coneGrad = ctx.createLinearGradient(-10, -2, 10, -24);
-    coneGrad.addColorStop(0, '#FF5E99');
-    coneGrad.addColorStop(0.5, '#FFD94A');
-    coneGrad.addColorStop(1, '#5CE1E6');
+    const coneGrad = getHatGrad(ctx, 'party', -10, -2, 10, -24, [
+      [0, '#FF5E99'],
+      [0.5, '#FFD94A'],
+      [1, '#5CE1E6'],
+    ]);
     ctx.fillStyle = coneGrad;
     ctx.beginPath();
     ctx.moveTo(-10, 0);
@@ -135,10 +160,11 @@ export function drawFunnyHat(
     ctx.fill();
     ctx.stroke();
 
-    const ironGrad = ctx.createLinearGradient(-10, -16, 10, 0);
-    ironGrad.addColorStop(0, '#CBD5E1');
-    ironGrad.addColorStop(0.55, '#94A3B8');
-    ironGrad.addColorStop(1, '#475569');
+    const ironGrad = getHatGrad(ctx, 'viking', -10, -16, 10, 0, [
+      [0, '#CBD5E1'],
+      [0.55, '#94A3B8'],
+      [1, '#475569'],
+    ]);
     ctx.fillStyle = ironGrad;
     ctx.beginPath();
     ctx.arc(0, -1, 10.5, Math.PI, 0);
@@ -233,10 +259,11 @@ export function drawFunnyHat(
     }
   } else {
     // 'tophat': classy magician top hat with crimson ribbon & tiny sparkle
-    const silkGrad = ctx.createLinearGradient(-8, -22, 8, 0);
-    silkGrad.addColorStop(0, '#44415A');
-    silkGrad.addColorStop(0.4, '#242233');
-    silkGrad.addColorStop(1, '#12101C');
+    const silkGrad = getHatGrad(ctx, 'tophat', -8, -22, 8, 0, [
+      [0, '#44415A'],
+      [0.4, '#242233'],
+      [1, '#12101C'],
+    ]);
     ctx.fillStyle = silkGrad;
     roundRect(ctx, -8.5, -22, 17, 20, 3);
     ctx.fill();

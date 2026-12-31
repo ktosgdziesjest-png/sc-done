@@ -202,10 +202,16 @@ export default function App() {
         if (pkt.t === 'bye') {
           void btService.disconnect(false);
           engine.setBluetoothSession(null, null);
+          setBtErrorCode(UI_TEXT[langRef.current].bt.peerDisconnected);
           engine.goToTitle();
           return;
         }
         const res = engine.handleBluetoothPacket(pkt);
+        if (pkt.t === 'start') {
+          setLevelIndex(pkt.levelIndex);
+          setSkinP1(pkt.skinP1);
+          setSkinP2(pkt.skinP2);
+        }
         if (res?.lobby) {
           setLevelIndex(res.lobby.levelIndex);
           setSkinP1(res.lobby.skinP1);

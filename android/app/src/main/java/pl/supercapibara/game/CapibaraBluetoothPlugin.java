@@ -62,6 +62,7 @@ public class CapibaraBluetoothPlugin extends Plugin {
     private Thread readThread;
     private volatile boolean running = false;
     private final AtomicInteger connGen = new AtomicInteger(0);
+    private final AtomicInteger queuedWrites = new AtomicInteger(0);
 
     private BluetoothAdapter getAdapter() {
         BluetoothManager manager =
@@ -339,14 +340,21 @@ public class CapibaraBluetoothPlugin extends Plugin {
             call.resolve();
             return;
         }
+        // Drop stale world-state snapshots if RFCOMM output is temporarily backed up
+        boolean isState = data.startsWith("{\"t\":\"state\"");
+        if (isState && queuedWrites.get() >= 2) {
+            call.resolve();
+            return;
+        }
         byte[] bytes = data.getBytes(StandardCharsets.UTF_8);
+        queuedWrites.incrementAndGet();
         ioExecutor.execute(() -> {
-            OutputStream out;
-            synchronized (socketLock) {
-                out = outputStream;
-            }
-            if (out == null) return;
             try {
+                OutputStream out;
+                synchronized (socketLock) {
+                    out = outputStream;
+                }
+                if (out == null) return;
                 out.write(bytes);
                 out.flush();
             } catch (IOException e) {
@@ -357,6 +365,8 @@ public class CapibaraBluetoothPlugin extends Plugin {
                     disc.put("reason", "write_failed");
                     notifyListeners("disconnected", disc);
                 }
+            } finally {
+                queuedWrites.updateAndGet(v -> Math.max(0, v - 1));
             }
         });
         call.resolve();
@@ -371,6 +381,7 @@ public class CapibaraBluetoothPlugin extends Plugin {
     private void closeSockets() {
         connGen.incrementAndGet();
         running = false;
+        queuedWrites.set(0);
         synchronized (socketLock) {
             closeQuietly(outputStream);
             outputStream = null;

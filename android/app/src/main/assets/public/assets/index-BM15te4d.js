@@ -7522,7 +7522,7 @@ function BluetoothLobbyPanel({ lang, transport, status, role, peerName, errorCod
 					children: b.connecting
 				})]
 			}),
-			status === "error" && errorCode && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			!isConnected && !isHosting && !isConnecting && errorCode && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "rounded-xl bg-[#3B1914]/90 border border-[#FF856E]/60 px-2.5 py-1.5 text-[11px] font-medium text-[#FFD2C9] leading-snug",
 				children: mapErrorText(lang, errorCode)
 			}),
@@ -8427,6 +8427,20 @@ function roundRect$3(ctx, x, y, w, h, r) {
 	ctx.arcTo(x, y, x + w, y, rad);
 	ctx.closePath();
 }
+var HAT_GRAD_CACHE = /* @__PURE__ */ new WeakMap();
+function getHatGrad(ctx, key, x0, y0, x1, y1, stops) {
+	let map = HAT_GRAD_CACHE.get(ctx);
+	if (!map) {
+		map = /* @__PURE__ */ new Map();
+		HAT_GRAD_CACHE.set(ctx, map);
+	}
+	const existing = map.get(key);
+	if (existing) return existing;
+	const g = ctx.createLinearGradient(x0, y0, x1, y1);
+	for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+	map.set(key, g);
+	return g;
+}
 /**
 * Draws one of 6 funny comic hats centered at bottom edge (x, y).
 * Used both as a floating brick-drop pickup and perched atop the avatar's head.
@@ -8440,11 +8454,11 @@ function drawFunnyHat(ctx, hatId, x, y, scale = 1, time = 0) {
 	ctx.lineJoin = "round";
 	ctx.lineCap = "round";
 	if (hatId === "party") {
-		const coneGrad = ctx.createLinearGradient(-10, -2, 10, -24);
-		coneGrad.addColorStop(0, "#FF5E99");
-		coneGrad.addColorStop(.5, "#FFD94A");
-		coneGrad.addColorStop(1, "#5CE1E6");
-		ctx.fillStyle = coneGrad;
+		ctx.fillStyle = getHatGrad(ctx, "party", -10, -2, 10, -24, [
+			[0, "#FF5E99"],
+			[.5, "#FFD94A"],
+			[1, "#5CE1E6"]
+		]);
 		ctx.beginPath();
 		ctx.moveTo(-10, 0);
 		ctx.lineTo(0, -25);
@@ -8518,11 +8532,11 @@ function drawFunnyHat(ctx, hatId, x, y, scale = 1, time = 0) {
 		ctx.closePath();
 		ctx.fill();
 		ctx.stroke();
-		const ironGrad = ctx.createLinearGradient(-10, -16, 10, 0);
-		ironGrad.addColorStop(0, "#CBD5E1");
-		ironGrad.addColorStop(.55, "#94A3B8");
-		ironGrad.addColorStop(1, "#475569");
-		ctx.fillStyle = ironGrad;
+		ctx.fillStyle = getHatGrad(ctx, "viking", -10, -16, 10, 0, [
+			[0, "#CBD5E1"],
+			[.55, "#94A3B8"],
+			[1, "#475569"]
+		]);
 		ctx.beginPath();
 		ctx.arc(0, -1, 10.5, Math.PI, 0);
 		ctx.closePath();
@@ -8604,11 +8618,11 @@ function drawFunnyHat(ctx, hatId, x, y, scale = 1, time = 0) {
 			ctx.fill();
 		}
 	} else {
-		const silkGrad = ctx.createLinearGradient(-8, -22, 8, 0);
-		silkGrad.addColorStop(0, "#44415A");
-		silkGrad.addColorStop(.4, "#242233");
-		silkGrad.addColorStop(1, "#12101C");
-		ctx.fillStyle = silkGrad;
+		ctx.fillStyle = getHatGrad(ctx, "tophat", -8, -22, 8, 0, [
+			[0, "#44415A"],
+			[.4, "#242233"],
+			[1, "#12101C"]
+		]);
 		roundRect$3(ctx, -8.5, -22, 17, 20, 3);
 		ctx.fill();
 		ctx.stroke();
@@ -9428,6 +9442,20 @@ function roundRect$1(ctx, x, y, w, h, r) {
 	ctx.arcTo(x, y, x + w, y, rad);
 	ctx.closePath();
 }
+var SKIN_GRAD_CACHE = /* @__PURE__ */ new WeakMap();
+function getSkinGrad(ctx, key, x0, y0, x1, y1, stops) {
+	let map = SKIN_GRAD_CACHE.get(ctx);
+	if (!map) {
+		map = /* @__PURE__ */ new Map();
+		SKIN_GRAD_CACHE.set(ctx, map);
+	}
+	const existing = map.get(key);
+	if (existing) return existing;
+	const g = ctx.createLinearGradient(x0, y0, x1, y1);
+	for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+	map.set(key, g);
+	return g;
+}
 function drawNewSkinBack(ctx, skinId, bob, time) {
 	ctx.strokeStyle = INK$2;
 	ctx.lineWidth = 2.4;
@@ -9668,22 +9696,23 @@ function drawNewSkinBack(ctx, skinId, bob, time) {
 		ctx.stroke();
 	} else if (skinId === "wizard") {
 		const flutter = Math.sin(time * 5.5) * 3;
-		const cloakGrad = ctx.createLinearGradient(-28, -28 - bob, -6, -4 - bob);
-		cloakGrad.addColorStop(0, "#6F49C9");
-		cloakGrad.addColorStop(1, "#2D1963");
+		const cloakGrad = getSkinGrad(ctx, "wiz-cloak", -28, -28, -6, -4, [[0, "#6F49C9"], [1, "#2D1963"]]);
+		ctx.save();
+		ctx.translate(0, -bob);
 		ctx.fillStyle = cloakGrad;
 		ctx.beginPath();
-		ctx.moveTo(-4, -24 - bob);
-		ctx.quadraticCurveTo(-24, -20 - bob, -32, -5 - bob + flutter);
-		ctx.lineTo(-14, -8 - bob);
+		ctx.moveTo(-4, -24);
+		ctx.quadraticCurveTo(-24, -20, -32, -5 + flutter);
+		ctx.lineTo(-14, -8);
 		ctx.closePath();
 		ctx.fill();
 		ctx.stroke();
 		ctx.fillStyle = "#FFE066";
 		ctx.beginPath();
-		ctx.arc(-21, -12 - bob + flutter * .5, 2, 0, Math.PI * 2);
-		ctx.arc(-15, -17 - bob, 1.4, 0, Math.PI * 2);
+		ctx.arc(-21, -12 + flutter * .5, 2, 0, Math.PI * 2);
+		ctx.arc(-15, -17, 1.4, 0, Math.PI * 2);
 		ctx.fill();
+		ctx.restore();
 	} else if (skinId === "astronaut") {
 		ctx.fillStyle = "#EEF3F9";
 		roundRect$1(ctx, -26, -30 - bob, 11, 19, 3.8);
@@ -9739,18 +9768,22 @@ function drawNewSkinAccessory(ctx, skinId, bob, time) {
 		ctx.ellipse(9, -38 - bob, 6.8, 3.6, .2, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.stroke();
-		const hornGrad = ctx.createLinearGradient(12, -37 - bob, 19, -59 - bob);
-		hornGrad.addColorStop(0, "#FFF3B0");
-		hornGrad.addColorStop(.5, "#FFD166");
-		hornGrad.addColorStop(1, "#FF8CE0");
+		const hornGrad = getSkinGrad(ctx, "uni-horn", 12, -37, 19, -59, [
+			[0, "#FFF3B0"],
+			[.5, "#FFD166"],
+			[1, "#FF8CE0"]
+		]);
+		ctx.save();
+		ctx.translate(0, -bob);
 		ctx.fillStyle = hornGrad;
 		ctx.beginPath();
-		ctx.moveTo(9.5, -37 - bob);
-		ctx.lineTo(19, -59 - bob);
-		ctx.lineTo(17, -36 - bob);
+		ctx.moveTo(9.5, -37);
+		ctx.lineTo(19, -59);
+		ctx.lineTo(17, -36);
 		ctx.closePath();
 		ctx.fill();
 		ctx.stroke();
+		ctx.restore();
 		ctx.strokeStyle = "#C97B2E";
 		ctx.lineWidth = 1.6;
 		ctx.beginPath();
@@ -9869,21 +9902,22 @@ function drawNewSkinAccessory(ctx, skinId, bob, time) {
 		ctx.arc(9.5, -18.2 - bob, 3, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.stroke();
-		const hatGrad = ctx.createLinearGradient(0, -63 - bob, 18, -36 - bob);
-		hatGrad.addColorStop(0, "#8A63E8");
-		hatGrad.addColorStop(1, "#2D1963");
+		const hatGrad = getSkinGrad(ctx, "wiz-hat", 0, -63, 18, -36, [[0, "#8A63E8"], [1, "#2D1963"]]);
+		ctx.save();
+		ctx.translate(0, -bob);
 		ctx.fillStyle = hatGrad;
 		ctx.beginPath();
-		ctx.ellipse(9, -36.5 - bob, 17.5, 4.6, -.06, 0, Math.PI * 2);
+		ctx.ellipse(9, -36.5, 17.5, 4.6, -.06, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.stroke();
 		ctx.beginPath();
-		ctx.moveTo(-1, -37.5 - bob);
-		ctx.quadraticCurveTo(5, -56 - bob, 18.5, -63 - bob);
-		ctx.quadraticCurveTo(16, -50 - bob, 16, -37.5 - bob);
+		ctx.moveTo(-1, -37.5);
+		ctx.quadraticCurveTo(5, -56, 18.5, -63);
+		ctx.quadraticCurveTo(16, -50, 16, -37.5);
 		ctx.closePath();
 		ctx.fill();
 		ctx.stroke();
+		ctx.restore();
 		ctx.fillStyle = "#FFE066";
 		ctx.beginPath();
 		ctx.arc(8.5, -43.5 - bob, 2.2, 0, Math.PI * 2);
@@ -10787,6 +10821,7 @@ function getCachedLinearGrad(ctx, key, x0, y0, x1, y1, stops) {
 	}
 	const existing = map.get(key);
 	if (existing) return existing;
+	if (map.size > 256) map.clear();
 	const g = ctx.createLinearGradient(x0, y0, x1, y1);
 	for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
 	map.set(key, g);
@@ -10800,6 +10835,7 @@ function getCachedRadialGrad(ctx, key, x0, y0, r0, x1, y1, r1, stops) {
 	}
 	const existing = map.get(key);
 	if (existing) return existing;
+	if (map.size > 256) map.clear();
 	const g = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
 	for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
 	map.set(key, g);
@@ -12393,9 +12429,14 @@ function drawBossSprite(ctx, enemy, time, flash) {
 	ctx.fill();
 	ctx.restore();
 	const makeGrad = (x0, y0, x1, y1, stops) => {
-		const g = ctx.createLinearGradient(x0, y0, x1, y1);
-		for (const [pos, col] of stops) g.addColorStop(pos, col);
-		return g;
+		const q = (v) => Math.round(v / 2) * 2;
+		const rx0 = q(x0);
+		const ry0 = q(y0);
+		const rx1 = q(x1);
+		const ry1 = q(y1);
+		let stopKey = "";
+		for (let i = 0; i < stops.length; i++) stopKey += stops[i][1];
+		return getCachedLinearGrad(ctx, `boss|${id}|${rx0},${ry0},${rx1},${ry1}|${stopKey}`, rx0, ry0, rx1, ry1, stops);
 	};
 	if (id === "patchwork") {
 		const stomp = Math.sin(time * 5) * 2.5;
@@ -14072,7 +14113,11 @@ function drawCompanionAnimal(ctx, skin, options) {
 		ctx.stroke();
 	}
 }
+var MIX_HEX_CACHE = /* @__PURE__ */ new Map();
 function mixHex(a, b, t) {
+	const key = `${a}|${b}|${t}`;
+	const cached = MIX_HEX_CACHE.get(key);
+	if (cached) return cached;
 	const pa = a.replace("#", "");
 	const pb = b.replace("#", "");
 	const ra = parseInt(pa.slice(0, 2), 16);
@@ -14084,7 +14129,9 @@ function mixHex(a, b, t) {
 	const r = Math.round(ra + (rb - ra) * t);
 	const g = Math.round(ga + (gb - ga) * t);
 	const bl = Math.round(ba + (bb - ba) * t);
-	return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${bl.toString(16).padStart(2, "0")}`;
+	const out = `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${bl.toString(16).padStart(2, "0")}`;
+	MIX_HEX_CACHE.set(key, out);
+	return out;
 }
 function drawCapybaraSprite(ctx, skinId, options) {
 	const skin = SKINS[skinId];
@@ -15232,6 +15279,218 @@ function CapybaraFullPreview({ skin, width = 160, height = 128, scale = 1.9, loc
 		className: `block ${locked ? "grayscale opacity-55" : ""}`,
 		"aria-hidden": "true"
 	});
+}
+// src/hooks/usePWAInstall.ts
+function usePWAInstall() {
+	const [deferredPrompt, setDeferredPrompt] = import_react.useState(null);
+	const [isInstalled, setIsInstalled] = import_react.useState(false);
+	const [isIOS, setIsIOS] = import_react.useState(false);
+	const [isAndroid, setIsAndroid] = import_react.useState(false);
+	import_react.useEffect(() => {
+		const standaloneQuery = window.matchMedia("(display-mode: standalone)");
+		const fullscreenQuery = window.matchMedia("(display-mode: fullscreen)");
+		const isNative = Capacitor.isNativePlatform();
+		const syncInstalled = () => {
+			setIsInstalled(isNative || standaloneQuery.matches || fullscreenQuery.matches || window.navigator.standalone === true);
+		};
+		syncInstalled();
+		const ua = window.navigator.userAgent.toLowerCase();
+		const isModernIPad = window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1;
+		setIsIOS(/iphone|ipad|ipod/.test(ua) || isModernIPad);
+		setIsAndroid(/android/.test(ua));
+		const handleBeforeInstallPrompt = (e) => {
+			e.preventDefault();
+			setDeferredPrompt(e);
+		};
+		const handleAppInstalled = () => {
+			setIsInstalled(true);
+			setDeferredPrompt(null);
+		};
+		standaloneQuery.addEventListener?.("change", syncInstalled);
+		fullscreenQuery.addEventListener?.("change", syncInstalled);
+		window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+		window.addEventListener("appinstalled", handleAppInstalled);
+		return () => {
+			standaloneQuery.removeEventListener?.("change", syncInstalled);
+			fullscreenQuery.removeEventListener?.("change", syncInstalled);
+			window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+			window.removeEventListener("appinstalled", handleAppInstalled);
+		};
+	}, []);
+	const install = async () => {
+		if (!deferredPrompt) return false;
+		try {
+			await deferredPrompt.prompt();
+			const { outcome } = await deferredPrompt.userChoice;
+			if (outcome === "accepted") {
+				setIsInstalled(true);
+				setDeferredPrompt(null);
+				return true;
+			}
+			return false;
+		} catch {
+			setDeferredPrompt(null);
+			return false;
+		}
+	};
+	return {
+		isInstallable: !!deferredPrompt,
+		isInstalled,
+		isIOS,
+		isAndroid,
+		install
+	};
+}
+// src/components/PWAInstallButton.tsx
+function AndroidLogo({ size = 18 }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+		width: size,
+		height: size,
+		viewBox: "0 0 24 24",
+		fill: "none",
+		"aria-hidden": "true",
+		className: "shrink-0",
+		children: /* @__PURE__ */ import_jsx_runtime.jsx("path", {
+			d: "M7.2 7.4L5.6 4.7a.55.55 0 0 1 .95-.55l1.65 2.86A8.1 8.1 0 0 1 12 6.1c1.35 0 2.63.32 3.8.91l1.65-2.86a.55.55 0 1 1 .95.55l-1.6 2.7c2.05 1.32 3.45 3.48 3.66 6.02H3.54c.21-2.54 1.61-4.7 3.66-6.02ZM9 10.6a.95.95 0 1 0 0-1.9.95.95 0 0 0 0 1.9Zm6 0a.95.95 0 1 0 0-1.9.95.95 0 0 0 0 1.9ZM4.5 14.6h15v2.2a2.2 2.2 0 0 1-2.2 2.2H6.7a2.2 2.2 0 0 1-2.2-2.2v-2.2Z",
+			fill: "#A4C639"
+		})
+	});
+}
+function AppleLogo({ size = 17, color = "#FFFFFF" }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+		width: size,
+		height: size,
+		viewBox: "0 0 24 24",
+		fill: "none",
+		"aria-hidden": "true",
+		className: "shrink-0",
+		children: /* @__PURE__ */ import_jsx_runtime.jsx("path", {
+			d: "M16.36 12.68c.02 2.23 1.96 2.97 1.98 2.98-.02.05-.31 1.06-1.02 2.1-.61.89-1.25 1.78-2.25 1.8-.98.02-1.3-.58-2.42-.58-1.13 0-1.48.56-2.41.6-.96.03-1.7-.96-2.32-1.85-1.27-1.84-2.24-5.19-.94-7.46.65-1.13 1.81-1.84 3.07-1.86.95-.02 1.85.64 2.43.64.58 0 1.67-.79 2.81-.67.48.02 1.83.19 2.7 1.46-.07.04-1.61.94-1.63 2.94Zm-1.86-5.53c.51-.62.86-1.48.77-2.35-.74.03-1.64.49-2.17 1.11-.47.55-.89 1.43-.78 2.27.83.06 1.67-.42 2.18-1.03Z",
+			fill: color
+		})
+	});
+}
+function PWAInstallButton({ lang }) {
+	const t = UI_TEXT[lang];
+	const { isInstallable, isInstalled, isIOS, isAndroid, install } = usePWAInstall();
+	const [showGuide, setShowGuide] = import_react.useState(false);
+	const [guideTab, setGuideTab] = import_react.useState("android");
+	const [isMacLike, setIsMacLike] = import_react.useState(false);
+	import_react.useEffect(() => {
+		if (typeof navigator !== "undefined") {
+			const ua = navigator.userAgent.toLowerCase();
+			setIsMacLike(/macintosh|mac os x/.test(ua));
+		}
+	}, []);
+	const showAppleIcon = isIOS || isMacLike && !isAndroid;
+	import_react.useEffect(() => {
+		if (showGuide) setGuideTab(showAppleIcon ? "ios" : "android");
+	}, [showGuide, showAppleIcon]);
+	if (isInstalled) return null;
+	const label = isInstallable ? t.pwa.install : showAppleIcon ? t.pwa.iosBtn : t.pwa.androidBtn;
+	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+		type: "button",
+		onClick: () => {
+			if (isInstallable) install();
+			else setShowGuide(true);
+		},
+		title: label,
+		"aria-label": label,
+		"data-testid": "platform-install-btn",
+		className: `w-9 h-9 [@media(max-height:520px)]:w-8 [@media(max-height:520px)]:h-8 rounded-2xl bg-[#1F1510]/78 hover:bg-[#2C1E16]/92 border ${isInstallable ? "border-[#72EFDD]/60" : "border-[#FFF3C4]/35"} shadow-[0_4px_14px_rgba(0,0,0,0.4)] cursor-pointer flex items-center justify-center transition-transform active:scale-95`,
+		children: showAppleIcon ? /* @__PURE__ */ import_jsx_runtime.jsx(AppleLogo, { size: 17 }) : /* @__PURE__ */ import_jsx_runtime.jsx(AndroidLogo, { size: 19 })
+	}), showGuide && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#2C1A12]/50 pointer-events-auto",
+		onClick: () => setShowGuide(false),
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			role: "dialog",
+			"aria-modal": "true",
+			"aria-label": t.pwa.dialogAria,
+			className: "card-ink rounded-3xl w-full max-w-[380px] p-5 flex flex-col gap-3 text-left",
+			onClick: (e) => e.stopPropagation(),
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center justify-between gap-2",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-2",
+						children: [guideTab === "ios" ? /* @__PURE__ */ import_jsx_runtime.jsx(AppleLogo, {
+							size: 20,
+							color: "#2C1A12"
+						}) : /* @__PURE__ */ import_jsx_runtime.jsx(AndroidLogo, { size: 22 }), /* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+							className: "font-display text-lg font-bold text-[#2C1A12]",
+							children: guideTab === "ios" ? t.pwa.iosTitle : t.pwa.androidTitle
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => setShowGuide(false),
+						"aria-label": t.pwa.close,
+						className: "w-8 h-8 rounded-lg bg-[#F2E4B3] border-2 border-[#2C1A12] flex items-center justify-center cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { size: 16 })
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EADBA8] border-2 border-[#2C1A12]/20",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => setGuideTab("android"),
+						className: `flex items-center justify-center gap-1.5 py-1.5 rounded-lg font-display text-xs font-bold cursor-pointer transition-colors ${guideTab === "android" ? "bg-[#2C1A12] text-[#A4C639]" : "text-[#2C1A12]/75 hover:bg-[#F5E8BF]"}`,
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(AndroidLogo, { size: 15 }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Android" })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => setGuideTab("ios"),
+						className: `flex items-center justify-center gap-1.5 py-1.5 rounded-lg font-display text-xs font-bold cursor-pointer transition-colors ${guideTab === "ios" ? "bg-[#2C1A12] text-white" : "text-[#2C1A12]/75 hover:bg-[#F5E8BF]"}`,
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(AppleLogo, {
+							size: 14,
+							color: guideTab === "ios" ? "#FFFFFF" : "#2C1A12"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "iOS" })]
+					})]
+				}),
+				guideTab === "ios" ? /* @__PURE__ */ import_jsx_runtime.jsxs("ol", {
+					className: "text-sm font-semibold text-[#2C1A12] space-y-1.5 list-decimal list-inside",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("li", { children: [
+							t.pwa.iosStep1Before,
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: t.pwa.iosStep1Strong }),
+							t.pwa.iosStep1After
+						] }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("li", { children: [
+							t.pwa.iosStep2Before,
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: t.pwa.iosStep2Strong }),
+							t.pwa.iosStep2After
+						] }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("li", { children: [
+							t.pwa.iosStep3Before,
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: t.pwa.iosStep3Strong }),
+							t.pwa.iosStep3After
+						] })
+					]
+				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("ol", {
+					className: "text-sm font-semibold text-[#2C1A12] space-y-1.5 list-decimal list-inside",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("li", { children: [
+							t.pwa.androidStep1Before,
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: "⋮" }),
+							t.pwa.androidStep1After
+						] }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("li", { children: [
+							t.pwa.androidStep2Before,
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: t.pwa.androidStep2Strong1 }),
+							t.pwa.androidStep2Mid,
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: t.pwa.androidStep2Strong2 }),
+							t.pwa.androidStep2After
+						] }),
+						/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: isAndroid ? t.pwa.androidStep3Mobile : t.pwa.androidStep3Desktop })
+					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: () => setShowGuide(false),
+					className: "btn-ink w-full rounded-xl bg-[#F48C25] hover:bg-[#FF9C38] py-2 font-display text-base font-bold text-[#2C1A12] cursor-pointer",
+					children: t.pwa.understood
+				})
+			]
+		})
+	})] });
 }
 // src/components/AtlasMaps.tsx
 function CompassRose({ x = 46, y = 142, color = "#F5DFAA", stroke = "#2C1A12" }) {
@@ -18263,31 +18522,35 @@ function TitleScreen({ lang, onLanguageChange, mode, skinP1, skinP2, unlockedSki
 				className: "flex items-center justify-between gap-2 w-full max-w-[1280px] mx-auto",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center gap-2.5",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						type: "button",
-						onClick: onOpenHighScores,
-						"aria-label": t.title.bestAria,
-						className: "rounded-2xl bg-[#1F1510]/78 hover:bg-[#2C1E16]/90 border border-[#FFD84D]/55 px-3 sm:px-3.5 py-2 [@media(max-height:520px)]:py-1.5 font-display text-sm font-bold text-[#FFE885] shadow-[0_4px_14px_rgba(0,0,0,0.42)] cursor-pointer flex items-center gap-1.5 transition-transform active:scale-95",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx(Trophy, {
-								size: 17,
-								strokeWidth: 2.5,
-								className: "text-[#FFD84D]"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "hidden sm:inline",
-								children: t.title.best
-							}),
-							bestScore > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "rounded-lg bg-[#FFD84D] text-[#2C1A12] px-1.5 py-0.5 text-[11px] leading-none font-bold tabular-nums",
-								children: bestScore
-							})
-						]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx(LanguageToggle, {
-						lang,
-						onChange: onLanguageChange,
-						variant: "floating"
-					})]
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: onOpenHighScores,
+							"aria-label": t.title.bestAria,
+							className: "rounded-2xl bg-[#1F1510]/78 hover:bg-[#2C1E16]/90 border border-[#FFD84D]/55 px-3 sm:px-3.5 py-2 [@media(max-height:520px)]:py-1.5 font-display text-sm font-bold text-[#FFE885] shadow-[0_4px_14px_rgba(0,0,0,0.42)] cursor-pointer flex items-center gap-1.5 transition-transform active:scale-95",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(Trophy, {
+									size: 17,
+									strokeWidth: 2.5,
+									className: "text-[#FFD84D]"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "hidden sm:inline",
+									children: t.title.best
+								}),
+								bestScore > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "rounded-lg bg-[#FFD84D] text-[#2C1A12] px-1.5 py-0.5 text-[11px] leading-none font-bold tabular-nums",
+									children: bestScore
+								})
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx(LanguageToggle, {
+							lang,
+							onChange: onLanguageChange,
+							variant: "floating"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx(PWAInstallButton, { lang })
+					]
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "flex items-center gap-2",
 					children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -18545,6 +18808,7 @@ var BluetoothMultiplayerService = class {
 		this.peerName = "";
 		this.nativeListeners = [];
 		this.nativeReady = false;
+		this.nativeListenersPromise = null;
 		this.lineBuffer = createLineBuffer((line) => {
 			const packet = decodeBtPacket(line);
 			if (packet) this.callbacks.onPacket(packet);
@@ -18554,6 +18818,8 @@ var BluetoothMultiplayerService = class {
 		this.webEncoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
 		this.webDecoder = typeof TextDecoder !== "undefined" ? new TextDecoder() : null;
 		this.sendingQueue = Promise.resolve();
+		this.webStateInFlight = false;
+		this.pendingNativeState = 0;
 		this.callbacks = callbacks;
 	}
 	getTransport() {
@@ -18573,23 +18839,38 @@ var BluetoothMultiplayerService = class {
 	}
 	async ensureNativeListeners() {
 		if (this.nativeReady || !isNativeBluetoothAvailable()) return;
-		this.nativeReady = true;
-		const h1 = await NativeBt.addListener("connected", (info) => {
-			this.lineBuffer.reset();
-			this.setStatus("connected", info.role, info.name || info.address || "Bluetooth");
-		});
-		const h2 = await NativeBt.addListener("disconnected", (info) => {
-			this.lineBuffer.reset();
-			this.setStatus("idle", null, "");
-			this.callbacks.onDisconnect(info?.reason);
-		});
-		const h3 = await NativeBt.addListener("message", (info) => {
-			if (info?.data) this.lineBuffer.push(info.data);
-		});
-		const h4 = await NativeBt.addListener("error", (info) => {
-			this.setStatus("error", null, "", info?.message || "Bluetooth error");
-		});
-		this.nativeListeners.push(h1, h2, h3, h4);
+		if (this.nativeListenersPromise) return this.nativeListenersPromise;
+		this.nativeListenersPromise = (async () => {
+			const added = [];
+			try {
+				added.push(await NativeBt.addListener("connected", (info) => {
+					this.lineBuffer.reset();
+					this.setStatus("connected", info.role, info.name || info.address || "Bluetooth");
+				}));
+				added.push(await NativeBt.addListener("disconnected", (info) => {
+					this.lineBuffer.reset();
+					this.setStatus("idle", null, "");
+					this.callbacks.onDisconnect(info?.reason);
+				}));
+				added.push(await NativeBt.addListener("message", (info) => {
+					if (info?.data) this.lineBuffer.push(info.data);
+				}));
+				added.push(await NativeBt.addListener("error", (info) => {
+					this.setStatus("error", null, "", info?.message || "Bluetooth error");
+				}));
+				this.nativeListeners.push(...added);
+				this.nativeReady = true;
+			} catch (err) {
+				for (const h of added) try {
+					await h.remove();
+				} catch {}
+				this.nativeReady = false;
+				throw err;
+			} finally {
+				this.nativeListenersPromise = null;
+			}
+		})();
+		return this.nativeListenersPromise;
 	}
 	async checkNativeAvailability() {
 		if (!isNativeBluetoothAvailable()) return {
@@ -18654,8 +18935,11 @@ var BluetoothMultiplayerService = class {
 				return false;
 			}
 			this.lineBuffer.reset();
-			this.setStatus("hosting", "host", "");
-			await NativeBt.startHost();
+			if (!(await NativeBt.startHost())?.started) {
+				if (this.status !== "error") this.setStatus("error", null, "", "host_failed");
+				return false;
+			}
+			if (this.status !== "connected") this.setStatus("hosting", "host", "");
 			return true;
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : "host_failed";
@@ -18682,7 +18966,7 @@ var BluetoothMultiplayerService = class {
 			this.setStatus("connecting", "guest", device.name || device.address);
 			const res = await NativeBt.connect({ address: device.address });
 			if (res.connected) {
-				this.setStatus("connected", "guest", res.name || device.name || device.address);
+				if (this.status !== "connected") this.setStatus("connected", "guest", res.name || device.name || device.address);
 				return true;
 			}
 			this.setStatus("error", null, "", "connect_failed");
@@ -18723,7 +19007,7 @@ var BluetoothMultiplayerService = class {
 			rxChar.addEventListener("characteristicvaluechanged", () => {
 				const val = rxChar.value;
 				if (!val || !this.webDecoder) return;
-				const text = this.webDecoder.decode(val.buffer);
+				const text = this.webDecoder.decode(val, { stream: true });
 				this.lineBuffer.push(text);
 			});
 			this.webDevice = device;
@@ -18743,12 +19027,20 @@ var BluetoothMultiplayerService = class {
 	}
 	send(packet) {
 		if (this.status !== "connected") return;
-		const encoded = encodeBtPacket(packet);
+		const isState = packet.t === "state";
 		if (isNativeBluetoothAvailable()) {
-			NativeBt.send({ data: encoded }).catch(() => {});
+			if (isState && this.pendingNativeState >= 2) return;
+			if (isState) this.pendingNativeState += 1;
+			const encoded = encodeBtPacket(packet);
+			NativeBt.send({ data: encoded }).catch(() => {}).finally(() => {
+				if (isState && this.pendingNativeState > 0) this.pendingNativeState -= 1;
+			});
 			return;
 		}
 		if (this.webTxChar && this.webEncoder) {
+			if (isState && this.webStateInFlight) return;
+			if (isState) this.webStateInFlight = true;
+			const encoded = encodeBtPacket(packet);
 			const bytes = this.webEncoder.encode(encoded);
 			const chunkSize = 180;
 			this.sendingQueue = this.sendingQueue.then(async () => {
@@ -18758,7 +19050,9 @@ var BluetoothMultiplayerService = class {
 					if (this.webTxChar.writeValueWithoutResponse) await this.webTxChar.writeValueWithoutResponse(slice);
 					else await this.webTxChar.writeValue(slice);
 				}
-			}).catch(() => {});
+			}).catch(() => {}).finally(() => {
+				if (isState) this.webStateInFlight = false;
+			});
 		}
 	}
 	async disconnect(notifyPeer = true) {
@@ -18777,6 +19071,9 @@ var BluetoothMultiplayerService = class {
 		this.setStatus("idle", null, "");
 	}
 	async destroy() {
+		if (this.nativeListenersPromise) try {
+			await this.nativeListenersPromise;
+		} catch {}
 		await this.disconnect(false);
 		for (const h of this.nativeListeners) try {
 			await h.remove();
@@ -20895,6 +21192,12 @@ var GameEngine = class {
 		};
 		this.tileChanges = /* @__PURE__ */ new Map();
 		this.btPrevToast = "";
+		this.btSnapTick = 0;
+		this.btTileVer = 0;
+		this.btSentTileVer = -1;
+		this.btLastTuftCount = -1;
+		this.btLastRewardCount = -1;
+		this.btHudAccum = 0;
 		this.handleResize = () => {
 			const parent = this.canvas.parentElement;
 			const width = parent ? parent.clientWidth : window.innerWidth;
@@ -21236,7 +21539,14 @@ var GameEngine = class {
 			this.levelIndex = safeIdx;
 			if (Object.hasOwn(SKINS, pkt.skinP1)) this.skinP1 = pkt.skinP1;
 			if (Object.hasOwn(SKINS, pkt.skinP2)) this.skinP2 = pkt.skinP2;
-			if (this.phase === "title") this.loadLevel(safeIdx, "title");
+			if (this.phase === "title") {
+				this.loadLevel(safeIdx, "title");
+				this.btSend?.({
+					t: "skin",
+					playerId: 2,
+					skin: this.skinP2
+				});
+			}
 			return { lobby: {
 				levelIndex: safeIdx,
 				skinP1: this.skinP1,
@@ -21322,6 +21632,12 @@ var GameEngine = class {
 		this.tileChanges.clear();
 		this.btStateAccum = 0;
 		this.btPrevToast = "";
+		this.btSnapTick = 0;
+		this.btTileVer = 0;
+		this.btSentTileVer = -1;
+		this.btLastTuftCount = -1;
+		this.btLastRewardCount = -1;
+		this.btHudAccum = 0;
 		for (const p of this.particles) p.active = false;
 		for (const t of this.floatingTexts) t.active = false;
 		this.players = [this.makePlayer(1, this.skinP1, this.level.spawnP1)];
@@ -21617,11 +21933,14 @@ var GameEngine = class {
 	setTile(col, row, tile) {
 		if (!this.level.tiles[row]) return;
 		this.level.tiles[row][col] = tile;
-		if (this.btRole === "host") this.tileChanges.set(`${col},${row}`, {
-			c: col,
-			r: row,
-			t: tile
-		});
+		if (this.btRole === "host") {
+			this.tileChanges.set(`${col},${row}`, {
+				c: col,
+				r: row,
+				t: tile
+			});
+			this.btTileVer += 1;
+		}
 	}
 	buildBtSnapshot() {
 		const p = this.players.map((pl) => ({
@@ -21710,10 +22029,27 @@ var GameEngine = class {
 			vx: Math.round(plat.vx),
 			vy: Math.round(plat.vy)
 		}));
-		const tp = [];
-		for (let i = 0; i < this.tufts.length; i++) if (this.tufts[i].plucked) tp.push(i);
-		const ru = [];
-		for (const [k, v] of this.rewards.entries()) if (v.used) ru.push(k);
+		this.btSnapTick += 1;
+		const sendFullSync = this.btSnapTick % 40 === 1;
+		let tp = [];
+		let currentTuftCount = 0;
+		for (let i = 0; i < this.tufts.length; i++) if (this.tufts[i].plucked) currentTuftCount += 1;
+		if (sendFullSync || currentTuftCount !== this.btLastTuftCount) {
+			this.btLastTuftCount = currentTuftCount;
+			for (let i = 0; i < this.tufts.length; i++) if (this.tufts[i].plucked) tp.push(i);
+		}
+		let ru = [];
+		let currentRewardCount = 0;
+		for (const v of this.rewards.values()) if (v.used) currentRewardCount += 1;
+		if (sendFullSync || currentRewardCount !== this.btLastRewardCount) {
+			this.btLastRewardCount = currentRewardCount;
+			for (const [k, v] of this.rewards.entries()) if (v.used) ru.push(k);
+		}
+		let tc = [];
+		if (sendFullSync || this.btTileVer !== this.btSentTileVer) {
+			this.btSentTileVer = this.btTileVer;
+			tc = Array.from(this.tileChanges.values());
+		}
 		return {
 			v: 1,
 			li: this.levelIndex,
@@ -21733,7 +22069,7 @@ var GameEngine = class {
 			pl,
 			tp,
 			ru,
-			tc: Array.from(this.tileChanges.values())
+			tc
 		};
 	}
 	emitBtState() {
@@ -21769,14 +22105,14 @@ var GameEngine = class {
 		}
 		this.newlyUnlockedSkin = snap.ns;
 		if (snap.bs > this.bestScore) this.bestScore = snap.bs;
-		if (Array.isArray(snap.tc)) {
+		if (Array.isArray(snap.tc) && snap.tc.length > 0) {
 			for (const tc of snap.tc) if (this.level.tiles[tc.r] && this.level.tiles[tc.r][tc.c] !== tc.t) this.level.tiles[tc.r][tc.c] = tc.t;
 		}
-		if (Array.isArray(snap.tp)) {
+		if (Array.isArray(snap.tp) && snap.tp.length > 0) {
 			const pluckedSet = new Set(snap.tp);
-			for (let i = 0; i < this.tufts.length; i++) this.tufts[i].plucked = pluckedSet.has(i);
+			for (let i = 0; i < this.tufts.length; i++) if (pluckedSet.has(i)) this.tufts[i].plucked = true;
 		}
-		if (Array.isArray(snap.ru)) for (const key of snap.ru) {
+		if (Array.isArray(snap.ru) && snap.ru.length > 0) for (const key of snap.ru) {
 			const reward = this.rewards.get(key);
 			if (reward) reward.used = true;
 		}
@@ -21784,11 +22120,21 @@ var GameEngine = class {
 			let existing = this.players.find((pl) => pl.id === sp.id);
 			if (!existing) {
 				existing = this.makePlayer(sp.id, sp.skin, this.level.spawnP1);
+				existing.x = sp.x;
+				existing.y = sp.y;
 				this.players.push(existing);
+			} else {
+				const dx = sp.x - existing.x;
+				const dy = sp.y - existing.y;
+				if (Math.abs(dx) > 72 || Math.abs(dy) > 72) {
+					existing.x = sp.x;
+					existing.y = sp.y;
+				} else {
+					existing.x += dx * .65;
+					existing.y += dy * .65;
+				}
 			}
 			existing.skin = sp.skin;
-			existing.x = sp.x;
-			existing.y = sp.y;
 			existing.vx = sp.vx;
 			existing.vy = sp.vy;
 			existing.facing = sp.f;
@@ -21880,7 +22226,7 @@ var GameEngine = class {
 				plat.vy = sp.vy;
 			}
 		}
-		this.emitHud();
+		if (prevPhase !== snap.ph) this.emitHud(true);
 	}
 	update(dt) {
 		this.worldTime += dt;
@@ -21928,7 +22274,31 @@ var GameEngine = class {
 				this.btLatchedJump = false;
 				this.btLatchedAction = false;
 			}
+			for (const p of this.players) if (p.alive) {
+				p.x += p.vx * dt * .85;
+				p.y += p.vy * dt * .85;
+				if (Math.abs(p.vx) > 8 && p.grounded) p.walkDist += Math.abs(p.vx) * dt;
+			}
+			for (const en of this.enemies) if (en.state !== "ko") {
+				en.x += en.vx * dt * .85;
+				en.y += en.vy * dt * .85;
+				en.walkDist += Math.abs(en.vx) * dt;
+			}
+			for (const pr of this.projectiles) {
+				pr.x += pr.vx * dt;
+				pr.y += pr.vy * dt;
+				pr.spin += dt * 8;
+			}
+			for (const pl of this.platforms) {
+				pl.x += pl.vx * dt;
+				pl.y += pl.vy * dt;
+			}
 			this.updateCamera(dt);
+			this.btHudAccum += dt;
+			if (this.btHudAccum >= .1) {
+				this.btHudAccum = 0;
+				this.emitHud();
+			}
 			return;
 		}
 		for (const r of this.rewards.values()) if (r.bumpOffset > 0) r.bumpOffset = Math.max(0, r.bumpOffset - dt * 65);
@@ -23640,10 +24010,16 @@ function App() {
 				if (pkt.t === "bye") {
 					btService.disconnect(false);
 					engine.setBluetoothSession(null, null);
+					setBtErrorCode(UI_TEXT[langRef.current].bt.peerDisconnected);
 					engine.goToTitle();
 					return;
 				}
 				const res = engine.handleBluetoothPacket(pkt);
+				if (pkt.t === "start") {
+					setLevelIndex(pkt.levelIndex);
+					setSkinP1(pkt.skinP1);
+					setSkinP2(pkt.skinP2);
+				}
 				if (res?.lobby) {
 					setLevelIndex(res.lobby.levelIndex);
 					setSkinP1(res.lobby.skinP1);

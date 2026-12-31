@@ -69,6 +69,7 @@ function getCachedLinearGrad(
   }
   const existing = map.get(key);
   if (existing) return existing;
+  if (map.size > 256) map.clear();
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
   for (let i = 0; i < stops.length; i++) {
     g.addColorStop(stops[i][0], stops[i][1]);
@@ -95,6 +96,7 @@ function getCachedRadialGrad(
   }
   const existing = map.get(key);
   if (existing) return existing;
+  if (map.size > 256) map.clear();
   const g = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
   for (let i = 0; i < stops.length; i++) {
     g.addColorStop(stops[i][0], stops[i][1]);
@@ -2147,9 +2149,15 @@ function drawBossSprite(
   ctx.restore();
 
   const makeGrad = (x0: number, y0: number, x1: number, y1: number, stops: Array<[number, string]>) => {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    for (const [pos, col] of stops) g.addColorStop(pos, col);
-    return g;
+    const q = (v: number) => Math.round(v / 2) * 2;
+    const rx0 = q(x0);
+    const ry0 = q(y0);
+    const rx1 = q(x1);
+    const ry1 = q(y1);
+    let stopKey = '';
+    for (let i = 0; i < stops.length; i++) stopKey += stops[i][1];
+    const key = `boss|${id}|${rx0},${ry0},${rx1},${ry1}|${stopKey}`;
+    return getCachedLinearGrad(ctx, key, rx0, ry0, rx1, ry1, stops);
   };
 
   if (id === 'patchwork') {
@@ -3754,7 +3762,11 @@ function drawCompanionAnimal(
   }
 }
 
+const MIX_HEX_CACHE = new Map<string, string>();
 function mixHex(a: string, b: string, t: number): string {
+  const key = `${a}|${b}|${t}`;
+  const cached = MIX_HEX_CACHE.get(key);
+  if (cached) return cached;
   const pa = a.replace('#', '');
   const pb = b.replace('#', '');
   const ra = parseInt(pa.slice(0, 2), 16);
@@ -3766,7 +3778,9 @@ function mixHex(a: string, b: string, t: number): string {
   const r = Math.round(ra + (rb - ra) * t);
   const g = Math.round(ga + (gb - ga) * t);
   const bl = Math.round(ba + (bb - ba) * t);
-  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bl.toString(16).padStart(2, '0')}`;
+  const out = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bl.toString(16).padStart(2, '0')}`;
+  MIX_HEX_CACHE.set(key, out);
+  return out;
 }
 
 export function drawCapybaraSprite(
